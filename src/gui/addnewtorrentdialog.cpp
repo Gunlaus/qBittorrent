@@ -29,6 +29,9 @@
 
 #include "addnewtorrentdialog.h"
 
+#include <QScrollBar>
+#include <QTabWidget>
+
 #include <algorithm>
 #include <functional>
 
@@ -71,7 +74,9 @@
 #include "lineedit.h"
 #include "torrenttagsdialog.h"
 
+#include "imagine/dialogs.h"
 #include "ui_addnewtorrentdialog.h"
+#include "uithememanager.h"
 
 namespace
 {
@@ -182,6 +187,78 @@ AddNewTorrentDialog::AddNewTorrentDialog(const BitTorrent::TorrentDescriptor &to
 {
     m_ui->setupUi(this);
 
+    if (UIThemeManager::instance()->isImagineStyle())
+    {
+        Imagine::decorateDialog(this, m_ui->AddNewTorrentDialogLayout, tr("Add torrent"),
+            tr("Choose where to save this transfer and which files to include."), m_ui->buttonBox);
+        resize(1040, 690);
+        m_ui->buttonBox->button(QDialogButtonBox::Ok)->setText(tr("Add torrent"));
+        m_ui->checkBoxNeverShow->setText(tr("Skip this dialog next time"));
+
+        // Keep the file view and footer in place while transfer options scroll independently.
+        m_ui->buttonsHLayout->removeWidget(m_ui->checkBoxNeverShow);
+        delete m_ui->buttonsHLayout;
+        m_ui->horizontalLayout->insertWidget(0, m_ui->checkBoxNeverShow);
+        m_ui->horizontalLayout->insertStretch(1);
+        m_ui->AddNewTorrentDialogLayout->removeWidget(m_ui->scrollArea_2);
+        m_ui->scrollArea_2->hide();
+        m_ui->AddNewTorrentDialogLayout->insertWidget(1, m_ui->splitter, 1);
+        auto *optionsScroll = new QScrollArea;
+        optionsScroll->setWidgetResizable(true);
+        m_ui->splitter->replaceWidget(0, optionsScroll);
+        optionsScroll->setWidget(m_ui->torrentoptionsFrame);
+        m_ui->torrentoptionsFrame->show();
+        m_ui->mainlayout_addui->setContentsMargins(13, 12, 13, 12);
+        m_ui->mainlayout_addui->setSpacing(10);
+        m_ui->mainlayout_addui->insertWidget(0, Imagine::label(m_ui->torrentoptionsFrame, tr("Transfer setup"), "imagineDialogSection"));
+        m_ui->mainlayout_addui->addStretch();
+        m_ui->groupBoxSavePath->setTitle(tr("Save location"));
+        m_ui->groupBoxSettings->setTitle(tr("Transfer rules"));
+        m_ui->groupBoxDownloadPath->setTitle(tr("Temporary download folder"));
+        m_ui->labelTorrentManagementMode->setText(tr("Management mode"));
+        m_ui->checkBoxRememberLastSavePath->setText(tr("Remember save location"));
+        m_ui->defaultCategoryCheckbox->setText(tr("Keep as default"));
+        m_ui->tagsLineEdit->setPlaceholderText(tr("No tags"));
+        m_ui->gridLayout->removeItem(m_ui->stopConditionLayout);
+        m_ui->stopConditionLayout->setParent(nullptr);
+        m_ui->gridLayout->removeItem(m_ui->horizontalSpacer_3);
+        delete m_ui->horizontalSpacer_3;
+        m_ui->gridLayout->addLayout(m_ui->stopConditionLayout, 4, 0, 1, 2);
+        m_ui->gridLayout->addWidget(m_ui->firstLastCheckBox, 3, 0, 1, 2);
+        m_ui->gridLayout->addWidget(m_ui->doNotDeleteTorrentCheckBox, 5, 0, 1, 2);
+        m_ui->firstLastCheckBox->setText(tr("Prioritize first and last pieces"));
+        m_ui->contentLayoutLabel->setText(tr("File layout"));
+        m_ui->defaultCategoryCheckbox->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
+        m_ui->verticalLayout_3->setAlignment(m_ui->defaultCategoryCheckbox, Qt::AlignLeft);
+        m_ui->layoutRememberLastSavePath->setAlignment(Qt::AlignLeft);
+        m_ui->layoutRememberLastSavePath->removeItem(m_ui->horizontalSpacer_5);
+        delete m_ui->horizontalSpacer_5;
+        const int setupWidth = m_ui->torrentoptionsFrame->minimumSizeHint().width()
+            + optionsScroll->verticalScrollBar()->sizeHint().width() + 12;
+        optionsScroll->setMinimumWidth(std::max(460, setupWidth));
+
+        auto *contentTabs = new QTabWidget;
+        contentTabs->setObjectName(u"imagineAddContent"_s);
+        m_ui->splitter->replaceWidget(1, contentTabs);
+        contentTabs->addTab(m_ui->layoutWidget, tr("Files"));
+        m_ui->verticalLayout_5->setContentsMargins(9, 10, 9, 9);
+        m_ui->verticalLayout_5->setSpacing(8);
+        auto *transferName = Imagine::label(m_ui->layoutWidget, {}, "imagineDialogSection");
+        transferName->setWordWrap(true);
+        transferName->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        m_ui->verticalLayout_5->insertWidget(0, transferName);
+        connect(this, &QWidget::windowTitleChanged, transferName, &QLabel::setText);
+        auto *metadataPage = new QWidget(contentTabs);
+        auto *metadataLayout = new QVBoxLayout(metadataPage);
+        metadataLayout->setContentsMargins(9, 10, 9, 9);
+        m_ui->mainlayout_addui->removeWidget(m_ui->infoGroup);
+        metadataLayout->addWidget(m_ui->infoGroup, 1);
+        contentTabs->addTab(metadataPage, tr("Metadata"));
+        m_ui->splitter->setStretchFactor(0, 0);
+        m_ui->splitter->setStretchFactor(1, 1);
+        m_ui->splitter->setSizes({optionsScroll->minimumWidth(), 515});
+    }
+
     m_ui->scrollArea->viewport()->setAutoFillBackground(false);
     m_ui->scrollAreaWidgetContents->setAutoFillBackground(false);
 
@@ -226,6 +303,14 @@ AddNewTorrentDialog::AddNewTorrentDialog(const BitTorrent::TorrentDescriptor &to
     m_ui->contentTreeView->hideColumn(TorrentContentWidget::Progress);
     m_ui->contentTreeView->hideColumn(TorrentContentWidget::Remaining);
     m_ui->contentTreeView->hideColumn(TorrentContentWidget::Availability);
+    if (UIThemeManager::instance()->isImagineStyle())
+    {
+        auto *header = m_ui->contentTreeView->header();
+        header->setStretchLastSection(false);
+        header->setSectionResizeMode(TorrentContentWidget::Name, QHeaderView::Stretch);
+        header->setSectionResizeMode(TorrentContentWidget::Size, QHeaderView::ResizeToContents);
+        header->setSectionResizeMode(TorrentContentWidget::Priority, QHeaderView::ResizeToContents);
+    }
     m_ui->contentTreeView->setColumnsVisibilityMode(TorrentContentWidget::ColumnsVisibilityMode::Locked);
     m_ui->contentTreeView->setDoubleClickAction(TorrentContentWidget::DoubleClickAction::Rename);
 

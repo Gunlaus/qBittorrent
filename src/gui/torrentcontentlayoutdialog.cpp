@@ -38,6 +38,7 @@
 #include "torrentcontentlayoutmodel.h"
 #include "uithememanager.h"
 #include "utils.h"
+#include "imagine/dialogs.h"
 #include "ui_torrentcontentlayoutdialog.h"
 
 #define SETTINGS_KEY(name) u"GUI/TorrentContentLayoutDialog/" name
@@ -75,6 +76,10 @@ TorrentContentLayoutDialog::TorrentContentLayoutDialog(BitTorrent::TorrentConten
     , m_storeViewState {SETTINGS_KEY(u"ViewState"_s)}
 {
     m_ui->setupUi(this);
+
+    if (UIThemeManager::instance()->isImagineStyle())
+        Imagine::decorateDialog(this, qobject_cast<QVBoxLayout *>(layout()), tr("Arrange files"),
+            tr("Rename or move files within the selected transfer."), m_ui->buttonBox);
 
     m_ui->buttonBox->button(QDialogButtonBox::Apply)->setEnabled(false);
 

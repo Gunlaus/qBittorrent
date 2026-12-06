@@ -98,6 +98,8 @@ public slots:
     void previewSelectedTorrents();
     void hideQueuePosColumn(bool hide);
     void excludeFeaturedTransfer(BitTorrent::Torrent *torrent);
+    bool selectFeaturedTransfer(BitTorrent::Torrent *torrent);
+    void displayListMenu(const QPoint &globalPosition);
     void applyFilter(const QString &name, const TransferListModel::Column &type);
     void applyStatusFilter(int filterIndex);
     void applyCategoryFilter(const QString &category);
@@ -112,7 +114,6 @@ signals:
 
 private slots:
     void torrentDoubleClicked();
-    void displayListMenu();
     void displayColumnHeaderMenu();
     void currentChanged(const QModelIndex &current, const QModelIndex &previous) override;
     void setSelectedTorrentsSuperSeeding(bool enabled) const;

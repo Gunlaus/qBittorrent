@@ -34,13 +34,19 @@
 #include "base/bittorrent/session.h"
 #include "base/bittorrent/torrent.h"
 #include "torrentsharelimitswidget.h"
+#include "imagine/dialogs.h"
 #include "ui_torrentcategorydialog.h"
+#include "uithememanager.h"
 
 TorrentCategoryDialog::TorrentCategoryDialog(QWidget *parent)
     : QDialog(parent)
     , m_ui {new Ui::TorrentCategoryDialog}
 {
     m_ui->setupUi(this);
+
+    if (UIThemeManager::instance()->isImagineStyle())
+        Imagine::decorateDialog(this, m_ui->verticalLayout, tr("Transfer category"),
+            tr("Set the default locations and rules for this category."), m_ui->buttonBox);
 
     m_ui->comboSavePath->setMode(FileSystemPathEdit::Mode::DirectorySave);
     m_ui->comboSavePath->setDialogCaption(tr("Choose save path"));

@@ -312,11 +312,12 @@ bool TransferListSortModel::lessThan(const QModelIndex &left, const QModelIndex 
     return result < 0;
 }
 
-void TransferListSortModel::excludeFeaturedTransfer(const BitTorrent::Torrent *torrent)
+void TransferListSortModel::setFeaturedTransfer(const BitTorrent::Torrent *torrent, const bool revealed)
 {
-    if (m_featuredTransfer == torrent)
+    if ((m_featuredTransfer == torrent) && (m_featuredRevealed == revealed))
         return;
     m_featuredTransfer = torrent;
+    m_featuredRevealed = revealed;
     invalidateRowsFilter();
 }
 
@@ -326,7 +327,7 @@ bool TransferListSortModel::filterAcceptsRow(const int sourceRow, const QModelIn
     {
         const auto *model = qobject_cast<TransferListModel *>(sourceModel());
         if (model && (model->torrentHandle(model->index(sourceRow, 0, sourceParent)) == m_featuredTransfer))
-            return false;
+            return m_featuredRevealed;
     }
     return matchFilter(sourceRow, sourceParent)
            && QSortFilterProxyModel::filterAcceptsRow(sourceRow, sourceParent);

@@ -309,10 +309,15 @@ MainWindow::MainWindow(IGUIApplication *app, const WindowState initialState, con
         featureHeader->addWidget(priorityLabel);
         featureHeader->addStretch();
         auto *detailsButton = new QPushButton(tr("Details"), feature);
-        auto *queueButton = new QPushButton(tr("Show in queue"), feature);
+        auto *stopButton = new QPushButton(tr("Stop"), feature);
+        auto *moreButton = new QPushButton(tr("More actions"), feature);
+        feature->setContextMenuPolicy(Qt::CustomContextMenu);
         detailsButton->setObjectName(u"imaginePrimaryButton"_s);
+        stopButton->setObjectName(u"imagineStopFeatured"_s);
+        moreButton->setObjectName(u"imagineFeaturedActions"_s);
         featureHeader->addWidget(detailsButton);
-        featureHeader->addWidget(queueButton);
+        featureHeader->addWidget(stopButton);
+        featureHeader->addWidget(moreButton);
         featureLayout->addLayout(featureHeader);
         auto *featureName = new QLabel(feature);
         featureName->setObjectName(u"imagineTransferName"_s);
@@ -361,8 +366,6 @@ MainWindow::MainWindow(IGUIApplication *app, const WindowState initialState, con
         auto *session = BitTorrent::Session::instance();
         // Keep the featured torrent stable while it remains at the same queue priority.
         const auto featured = std::make_shared<QPointer<BitTorrent::Torrent>>();
-        const auto showFeaturedInQueue = std::make_shared<bool>(false);
-        queueButton->setCheckable(true);
         const auto refreshFeature = [=, this](const BitTorrent::Torrent *removed = nullptr)
         {
             using enum BitTorrent::TorrentState;
@@ -387,12 +390,18 @@ MainWindow::MainWindow(IGUIApplication *app, const WindowState initialState, con
                 if (!candidate || (priority(torrent) < priority(candidate)))
                     candidate = torrent;
             }
-            *featured = candidate;
-            m_transferListWidget->excludeFeaturedTransfer(*showFeaturedInQueue ? nullptr : candidate);
+            if (featured->data() != candidate)
+            {
+                *featured = candidate;
+                m_transferListWidget->excludeFeaturedTransfer(candidate);
+                if (candidate && !m_transferListWidget->selectionModel()->hasSelection())
+                    m_transferListWidget->selectFeaturedTransfer(candidate);
+            }
             featureName->setText(candidate ? candidate->name() : tr("No active downloads"));
             featureName->setToolTip(candidate ? candidate->name() : QString {});
             detailsButton->setEnabled(candidate != nullptr);
-            queueButton->setEnabled(candidate != nullptr);
+            stopButton->setEnabled(candidate != nullptr);
+            moreButton->setEnabled(candidate != nullptr);
             download->setText(candidate ? Utils::Misc::friendlyUnit(candidate->downloadPayloadRate(), true) : u"—"_s);
             upload->setText(candidate ? Utils::Misc::friendlyUnit(candidate->uploadPayloadRate(), true) : u"—"_s);
             eta->setText(candidate ? Utils::Misc::userFriendlyDuration(candidate->eta(), MAX_ETA) : u"—"_s);
@@ -413,16 +422,25 @@ MainWindow::MainWindow(IGUIApplication *app, const WindowState initialState, con
         });
         connect(detailsButton, &QPushButton::clicked, this, [this, featured]
         {
-            if (!*featured)
-                return;
-            m_transferListWidget->selectionModel()->clear();
-            m_propertiesWidget->loadTorrentInfos(featured->data());
+            m_transferListWidget->selectFeaturedTransfer(featured->data());
         });
-        connect(queueButton, &QPushButton::toggled, this, [showFeaturedInQueue, queueButton, refreshFeature](const bool shown)
+        connect(stopButton, &QPushButton::clicked, this, [this, featured]
         {
-            *showFeaturedInQueue = shown;
-            queueButton->setText(shown ? tr("Hide from queue") : tr("Show in queue"));
-            refreshFeature();
+            if (m_transferListWidget->selectFeaturedTransfer(featured->data()))
+                m_transferListWidget->stopSelectedTorrents();
+        });
+        const auto openFeatureMenu = [this, featured](const QPoint &globalPosition)
+        {
+            if (m_transferListWidget->selectFeaturedTransfer(featured->data()))
+                m_transferListWidget->displayListMenu(globalPosition);
+        };
+        connect(moreButton, &QPushButton::clicked, this, [moreButton, openFeatureMenu]
+        {
+            openFeatureMenu(moreButton->mapToGlobal(moreButton->rect().bottomLeft()));
+        });
+        connect(feature, &QWidget::customContextMenuRequested, this, [feature, openFeatureMenu](const QPoint &position)
+        {
+            openFeatureMenu(feature->mapToGlobal(position));
         });
         refreshFeature();
         hSplitter->setStretchFactor(0, 2);

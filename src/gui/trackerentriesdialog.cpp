@@ -34,7 +34,9 @@
 #include <QList>
 
 #include "base/bittorrent/trackerentry.h"
+#include "imagine/dialogs.h"
 #include "ui_trackerentriesdialog.h"
+#include "uithememanager.h"
 #include "utils.h"
 
 #define SETTINGS_KEY(name) u"TrackerEntriesDialog/" name
@@ -45,6 +47,10 @@ TrackerEntriesDialog::TrackerEntriesDialog(QWidget *parent)
     , m_storeDialogSize(SETTINGS_KEY(u"Size"_s))
 {
     m_ui->setupUi(this);
+
+    if (UIThemeManager::instance()->isImagineStyle())
+        Imagine::decorateDialog(this, m_ui->verticalLayout, tr("Edit trackers"),
+            tr("Arrange tracker URLs by tier."), m_ui->buttonBox);
 
     connect(m_ui->buttonBox, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(m_ui->buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);

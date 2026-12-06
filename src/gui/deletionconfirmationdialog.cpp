@@ -33,6 +33,7 @@
 
 #include "base/bittorrent/session.h"
 #include "base/preferences.h"
+#include "imagine/dialogs.h"
 #include "uithememanager.h"
 #include "utils.h"
 
@@ -43,6 +44,10 @@ DeletionConfirmationDialog::DeletionConfirmationDialog(QWidget *parent, const in
     , m_ui {new Ui::DeletionConfirmationDialog}
 {
     m_ui->setupUi(this);
+
+    if (UIThemeManager::instance()->isImagineStyle())
+        Imagine::decorateDialog(this, m_ui->verticalLayout, tr("Remove from queue"),
+            {}, m_ui->buttonBox, true);
 
     if (torrentsCount == 1)
         m_ui->label->setText(tr("Are you sure you want to remove '%1' from the transfer list?", "Are you sure you want to remove 'ubuntu-linux-iso' from the transfer list?").arg(name.toHtmlEscaped()));

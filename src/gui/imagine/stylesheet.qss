@@ -114,23 +114,23 @@ QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
 QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
 QToolTip { background: #202934; color: #edf1f7; border: 1px solid #40536a; padding: 4px; }
 
-QCheckBox::indicator, QTreeView::indicator, QListView::indicator, QTableView::indicator {
+QGroupBox::indicator, QCheckBox::indicator, QTreeView::indicator, QListView::indicator, QTableView::indicator {
     width: 14px;
     height: 14px;
 }
-QCheckBox::indicator:unchecked, QAbstractItemView::indicator:unchecked {
+QGroupBox::indicator:unchecked, QCheckBox::indicator:unchecked, QAbstractItemView::indicator:unchecked {
     image: url(:/uitheme/icons/check-off.svg);
 }
-QCheckBox::indicator:checked, QAbstractItemView::indicator:checked {
+QGroupBox::indicator:checked, QCheckBox::indicator:checked, QAbstractItemView::indicator:checked {
     image: url(:/uitheme/icons/check-on.svg);
 }
 QCheckBox::indicator:indeterminate, QAbstractItemView::indicator:indeterminate {
     image: url(:/uitheme/icons/check-mixed.svg);
 }
-QCheckBox::indicator:disabled, QAbstractItemView::indicator:disabled {
+QGroupBox::indicator:disabled, QCheckBox::indicator:disabled, QAbstractItemView::indicator:disabled {
     image: url(:/uitheme/icons/check-disabled.svg);
 }
-QCheckBox::indicator:checked:disabled, QAbstractItemView::indicator:checked:disabled {
+QGroupBox::indicator:checked:disabled, QCheckBox::indicator:checked:disabled, QAbstractItemView::indicator:checked:disabled {
     image: url(:/uitheme/icons/check-disabled-on.svg);
 }
 QCheckBox::indicator:indeterminate:disabled, QAbstractItemView::indicator:indeterminate:disabled {
@@ -193,3 +193,72 @@ QWidget#imagineNavigation QListWidget::item { padding: 7px 7px; border-radius: 4
 QWidget#imagineNavigation QListWidget::item:selected { background: #193650; }
 QLabel#imagineOverviewHeading { border-top: 1px solid #2b3440; padding-top: 8px; padding-bottom: 3px; }
 QLabel#imagineSelection { padding: 11px; font-size: 14px; background: #1b2430; }
+
+/* Imagine dialogs */
+QDialog[imagineDialog="true"] { background: #10151d; }
+QFrame#imagineDialogHeader {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #172333, stop:1 #172c43);
+    border: 1px solid #304965;
+    border-left: 3px solid #43b4ff;
+    border-radius: 5px;
+}
+QLabel#imagineDialogTitle { color: #f1f5fb; font-size: 23px; font-weight: 700; }
+QLabel#imagineDialogDescription { color: #b0c1d4; }
+QLabel#imagineDialogSection { color: #cddcf0; font-size: 13px; font-weight: 650; }
+QLabel#imagineSettingsPageTitle {
+    color: #edf4fe;
+    border-bottom: 1px solid #303c4c;
+    font-size: 18px;
+    font-weight: 650;
+    padding: 1px 0 9px;
+}
+QFrame#imagineSettingsNavigation, QFrame#imagineSettingsPage {
+    background: #151b24;
+    border: 1px solid #2b3746;
+    border-radius: 5px;
+}
+QFrame#imagineSettingsNavigation QListWidget { background: transparent; border: 0; }
+QFrame#imagineSettingsNavigation QListWidget::item {
+    color: #c6d3e3;
+    padding: 6px 9px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+}
+QFrame#imagineSettingsNavigation QListWidget::item:hover { background: #202c3c; }
+QFrame#imagineSettingsNavigation QListWidget::item:selected {
+    background: #1b3550;
+    border-color: #345773;
+    color: #83ceff;
+}
+QDialog[imagineDialog="true"] QGroupBox {
+    background: #181f29;
+    border: 1px solid #303c4c;
+    border-radius: 5px;
+    margin-top: 11px;
+    padding-top: 7px;
+}
+QDialog[imagineDialog="true"] QGroupBox::title { color: #d7e4f4; subcontrol-origin: margin; left: 9px; }
+QDialog[imagineDialog="true"] QScrollArea, QDialog[imagineDialog="true"] QScrollArea > QWidget > QWidget {
+    background: #151b24;
+    border: 0;
+}
+QDialog[imagineDialog="true"] QDialogButtonBox QPushButton { padding: 6px 13px; }
+QPushButton#imagineDestructiveButton { background: #6a2f3a; border-color: #a85765; color: #fff3f5; }
+QPushButton#imagineDestructiveButton:hover { background: #833b48; }
+QTabWidget#imagineAddContent::pane { background: #151b24; border: 1px solid #303c4c; }
+QTabWidget#imagineAddContent QTabBar::tab { min-width: 70px; padding: 7px 10px; }
+QDialog[imagineDialog="true"] QCheckBox { spacing: 7px; }
+QDialog[imagineDialog="true"] QLabel,
+QDialog[imagineDialog="true"] QCheckBox,
+QDialog[imagineDialog="true"] QRadioButton { color: #d8e2ef; }
+QDialog[imagineDialog="true"] QLabel:disabled,
+QDialog[imagineDialog="true"] QCheckBox:disabled,
+QDialog[imagineDialog="true"] QRadioButton:disabled { color: #8391a4; }
+QDialog[imagineDialog="true"] QLabel#imagineDialogTitle { color: #f1f5fb; }
+QDialog[imagineDialog="true"] QLabel#imagineDialogDescription { color: #a9bed4; }
+QDialog[imagineDialog="true"] QDialogButtonBox QPushButton#imaginePrimaryButton:enabled {
+    background: #215985;
+    border-color: #438cc0;
+    color: #f4faff;
+}
+QDialog[imagineDialog="true"] QDialogButtonBox QPushButton#imaginePrimaryButton:hover { background: #296c9e; }

@@ -222,7 +222,7 @@ TransferListWidget::TransferListWidget(IGUIApplication *app, QWidget *parent)
 
     // Listen for list events
     connect(this, &QAbstractItemView::doubleClicked, this, &TransferListWidget::torrentDoubleClicked);
-    connect(this, &QWidget::customContextMenuRequested, this, &TransferListWidget::displayListMenu);
+    connect(this, &QWidget::customContextMenuRequested, this, [this] { displayListMenu(QCursor::pos()); });
     header()->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(header(), &QWidget::customContextMenuRequested, this, &TransferListWidget::displayColumnHeaderMenu);
     connect(header(), &QHeaderView::sectionMoved, this, &TransferListWidget::saveSettings);
@@ -593,9 +593,32 @@ void TransferListWidget::copySelectedComments() const
     qApp->clipboard()->setText(torrentComments.join(u"\n---------\n"));
 }
 
+bool TransferListWidget::selectFeaturedTransfer(BitTorrent::Torrent *torrent)
+{
+    if (!torrent)
+        return false;
+
+    for (int row = 0; row < m_listModel->rowCount(); ++row)
+    {
+        const QModelIndex source = m_listModel->index(row, TransferListModel::TR_NAME);
+        if (m_listModel->torrentHandle(source) != torrent)
+            continue;
+
+        m_sortFilterModel->setFeaturedTransfer(torrent, true);
+        const QModelIndex index = mapFromSource(source);
+        if (!index.isValid())
+            return false;
+
+        selectionModel()->setCurrentIndex(index, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+        return true;
+    }
+    return false;
+}
+
 void TransferListWidget::excludeFeaturedTransfer(BitTorrent::Torrent *torrent)
 {
-    m_sortFilterModel->excludeFeaturedTransfer(torrent);
+    const bool selected = torrent && getSelectedTorrents().contains(torrent);
+    m_sortFilterModel->setFeaturedTransfer(torrent, selected);
 }
 
 void TransferListWidget::hideQueuePosColumn(bool hide)
@@ -1008,7 +1031,7 @@ void TransferListWidget::clearSelectionTags()
     applyToSelectedTorrents([](BitTorrent::Torrent *const torrent) { torrent->clearTags(); });
 }
 
-void TransferListWidget::displayListMenu()
+void TransferListWidget::displayListMenu(const QPoint &globalPosition)
 {
     const QModelIndexList selectedIndexes = selectionModel()->selectedRows();
     if (selectedIndexes.isEmpty())
@@ -1354,7 +1377,7 @@ void TransferListWidget::displayListMenu()
     actionExportTorrent->setToolTip(tr("Exported torrent is not necessarily the same as the imported"));
     listMenu->addAction(actionExportTorrent);
 
-    listMenu->popup(QCursor::pos());
+    listMenu->popup(globalPosition);
 }
 
 void TransferListWidget::currentChanged(const QModelIndex &current, const QModelIndex &previous)

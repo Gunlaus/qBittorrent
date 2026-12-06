@@ -39,7 +39,9 @@
 #include <QStringView>
 
 #include "base/net/downloadmanager.h"
+#include "imagine/dialogs.h"
 #include "ui_downloadfromurldialog.h"
+#include "uithememanager.h"
 #include "utils.h"
 
 #define SETTINGS_KEY(name) u"DownloadFromURLDialog/" name
@@ -65,11 +67,50 @@ DownloadFromURLDialog::DownloadFromURLDialog(QWidget *parent)
 {
     m_ui->setupUi(this);
 
-    m_ui->buttonBox->button(QDialogButtonBox::Ok)->setText(tr("Download"));
+    if (UIThemeManager::instance()->isImagineStyle())
+    {
+        setWindowTitle(tr("Add from link"));
+        auto *form = qobject_cast<QVBoxLayout *>(layout());
+        Imagine::decorateDialog(this, form, windowTitle(),
+            tr("Queue a magnet link, a torrent URL, or an info hash."), m_ui->buttonBox);
+
+        m_ui->downloadURL_lbl->setText(tr("Transfer links"));
+        m_ui->downloadURL_lbl->setObjectName(u"imagineDialogSection"_s);
+        m_ui->downloadURL_lbl->setBuddy(m_ui->textUrls);
+        m_ui->textUrls->setPlaceholderText(tr("Paste one link or info hash per line"));
+        m_ui->textUrls->setAcceptRichText(false);
+        m_ui->textUrls->setMinimumHeight(135);
+        m_ui->label_infos->setObjectName(u"imagineDialogDescription"_s);
+        m_ui->label_infos->setWordWrap(true);
+        auto *addButton = m_ui->buttonBox->button(QDialogButtonBox::Ok);
+        auto *linkHeader = new QHBoxLayout;
+        auto *pasteButton = new QPushButton(tr("Paste"), this);
+        form->removeWidget(m_ui->downloadURL_lbl);
+        linkHeader->addWidget(m_ui->downloadURL_lbl);
+        linkHeader->addStretch();
+        linkHeader->addWidget(pasteButton);
+        form->insertLayout(1, linkHeader);
+        connect(pasteButton, &QPushButton::clicked, this, [this]
+        {
+            m_ui->textUrls->paste();
+            m_ui->textUrls->setFocus();
+        });
+        m_ui->buttonBox->setCenterButtons(false);
+        m_ui->label_infos->setText(tr("One link or info hash per line."));
+        const auto updateLinkState = [this, addButton]
+        {
+            addButton->setEnabled(!m_ui->textUrls->toPlainText().trimmed().isEmpty());
+        };
+        connect(m_ui->textUrls, &QTextEdit::textChanged, this, updateLinkState);
+        updateLinkState();
+    }
+
+    m_ui->buttonBox->button(QDialogButtonBox::Ok)->setText(UIThemeManager::instance()->isImagineStyle() ? tr("Add links") : tr("Download"));
     connect(m_ui->buttonBox, &QDialogButtonBox::accepted, this, &DownloadFromURLDialog::onSubmit);
     connect(m_ui->buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
-    m_ui->textUrls->setWordWrapMode(QTextOption::NoWrap);
+    m_ui->textUrls->setWordWrapMode(UIThemeManager::instance()->isImagineStyle()
+        ? QTextOption::WrapAnywhere : QTextOption::NoWrap);
 
     // Paste clipboard if there is an URL in it
     const QString clipboardText = qApp->clipboard()->text();

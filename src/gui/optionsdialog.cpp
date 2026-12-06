@@ -76,6 +76,7 @@
 #include "interfaces/iguiapplication.h"
 #include "ipsubnetwhitelistoptionsdialog.h"
 #include "rss/automatedrssdownloader.h"
+#include "imagine/dialogs.h"
 #include "ui_optionsdialog.h"
 #include "uithemedialog.h"
 #include "uithememanager.h"
@@ -166,6 +167,49 @@ OptionsDialog::OptionsDialog(IGUIApplication *app, QWidget *parent)
     , m_storeLastViewedPage {SETTINGS_KEY(u"LastViewedPage"_s)}
 {
     m_ui->setupUi(this);
+
+    const bool imagine = UIThemeManager::instance()->isImagineStyle();
+    if (imagine)
+    {
+        setWindowTitle(tr("Preferences"));
+        Imagine::decorateDialog(this, m_ui->verticalLayout_3, tr("Preferences"), {}, m_ui->buttonBox);
+        m_ui->buttonBox->button(QDialogButtonBox::Ok)->setText(tr("Save and close"));
+        m_ui->verticalLayout_3->setStretch(1, 1);
+        m_ui->layoutStyle->removeWidget(m_ui->labelStyleHint);
+        m_ui->layoutStyle->addWidget(m_ui->labelStyleHint, 2, 0, 1, 3);
+        m_ui->labelStyleHint->setWordWrap(true);
+        resize(920, 650);
+
+        auto *navigation = new QFrame;
+        navigation->setObjectName(u"imagineSettingsNavigation"_s);
+        auto *navigationLayout = new QVBoxLayout(navigation);
+        navigationLayout->setContentsMargins(8, 10, 8, 8);
+        navigationLayout->addWidget(Imagine::label(navigation, tr("Settings"), "imagineDialogSection"));
+        m_ui->hsplitter->replaceWidget(0, navigation);
+        m_ui->tabSelection->setViewMode(QListView::ListMode);
+        m_ui->tabSelection->setIconSize({18, 18});
+        m_ui->tabSelection->setSpacing(2);
+        navigationLayout->addWidget(m_ui->tabSelection);
+        navigation->setMinimumWidth(142);
+
+        auto *page = new QFrame;
+        page->setObjectName(u"imagineSettingsPage"_s);
+        auto *pageLayout = new QVBoxLayout(page);
+        pageLayout->setContentsMargins(12, 10, 12, 6);
+        pageLayout->setSpacing(8);
+        auto *pageTitle = Imagine::label(page, {}, "imagineSettingsPageTitle");
+        pageLayout->addWidget(pageTitle);
+        m_ui->hsplitter->replaceWidget(1, page);
+        pageLayout->addWidget(m_ui->tabOption, 1);
+        m_ui->hsplitter->setStretchFactor(0, 0);
+        m_ui->hsplitter->setStretchFactor(1, 1);
+        const auto updateHeading = [pageTitle](const QListWidgetItem *item)
+        {
+            pageTitle->setText(item ? item->text() : QString {});
+        };
+        connect(m_ui->tabSelection, &QListWidget::currentItemChanged, this, updateHeading);
+        updateHeading(m_ui->tabSelection->currentItem());
+    }
     m_applyButton = m_ui->buttonBox->button(QDialogButtonBox::Apply);
 
 #ifdef Q_OS_UNIX
@@ -196,7 +240,7 @@ OptionsDialog::OptionsDialog(IGUIApplication *app, QWidget *parent)
         maxHeight = std::max(maxHeight, m_ui->tabSelection->visualItemRect(m_ui->tabSelection->item(i)).size().height());
     for (int i = 0; i < m_ui->tabSelection->count(); ++i)
     {
-        const QSize size(std::numeric_limits<int>::max(), static_cast<int>(maxHeight * 1.2));
+        const QSize size = imagine ? QSize(0, 36) : QSize(std::numeric_limits<int>::max(), static_cast<int>(maxHeight * 1.2));
         m_ui->tabSelection->item(i)->setSizeHint(size);
     }
 
@@ -1662,7 +1706,8 @@ void OptionsDialog::changePage(QListWidgetItem *current, QListWidgetItem *previo
 void OptionsDialog::loadSplitterState()
 {
     // width has been modified, use height as width reference instead
-    const int width = m_ui->tabSelection->item(TAB_UI)->sizeHint().height() * 2;
+    const int width = UIThemeManager::instance()->isImagineStyle()
+        ? 166 : m_ui->tabSelection->item(TAB_UI)->sizeHint().height() * 2;
     const QStringList defaultSizes = {QString::number(width), QString::number(m_ui->hsplitter->width() - width)};
 
     QList<int> splitterSizes;

@@ -42,7 +42,9 @@
 #include "base/preferences.h"
 #include "base/utils/number.h"
 #include "gui/uithememanager.h"
+#include "imagine/dialogs.h"
 #include "ui_trackersadditiondialog.h"
+#include "uithememanager.h"
 
 #define SETTINGS_KEY(name) u"AddTrackersDialog/" name
 
@@ -54,6 +56,10 @@ TrackersAdditionDialog::TrackersAdditionDialog(QWidget *parent, BitTorrent::Torr
     , m_storeTrackersListURL(SETTINGS_KEY(u"TrackersListURL"_s))
 {
     m_ui->setupUi(this);
+
+    if (UIThemeManager::instance()->isImagineStyle())
+        Imagine::decorateDialog(this, qobject_cast<QVBoxLayout *>(layout()), tr("Add trackers"),
+            tr("Enter tracker addresses or import a tracker list."), m_ui->buttonBox);
 
     m_ui->buttonBox->button(QDialogButtonBox::Ok)->setText(tr("Add"));
     connect(m_ui->buttonBox, &QDialogButtonBox::accepted, this, &QDialog::accept);

@@ -42,7 +42,9 @@
 #include "base/bittorrent/torrent.h"
 #include "base/global.h"
 #include "base/unicodestrings.h"
+#include "imagine/dialogs.h"
 #include "ui_torrentoptionsdialog.h"
+#include "uithememanager.h"
 #include "utils.h"
 
 #define SETTINGS_KEY(name) u"TorrentOptionsDialog/" name
@@ -66,6 +68,10 @@ TorrentOptionsDialog::TorrentOptionsDialog(QWidget *parent, const QList<BitTorre
     Q_ASSERT(!torrents.empty());
 
     m_ui->setupUi(this);
+
+    if (UIThemeManager::instance()->isImagineStyle())
+        Imagine::decorateDialog(this, qobject_cast<QVBoxLayout *>(layout()), tr("Transfer options"),
+            tr("Adjust limits and behavior for the selected transfers."), m_ui->buttonBox);
 
     connect(m_ui->buttonBox, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(m_ui->buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);

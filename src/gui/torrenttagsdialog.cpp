@@ -39,7 +39,9 @@
 #include "flowlayout.h"
 #include "utils.h"
 
+#include "imagine/dialogs.h"
 #include "ui_torrenttagsdialog.h"
+#include "uithememanager.h"
 
 #define SETTINGS_KEY(name) u"GUI/TorrentTagsDialog/" name
 
@@ -49,6 +51,10 @@ TorrentTagsDialog::TorrentTagsDialog(const TagSet &initialTags, QWidget *parent)
     , m_storeDialogSize {SETTINGS_KEY(u"Size"_s)}
 {
     m_ui->setupUi(this);
+
+    if (UIThemeManager::instance()->isImagineStyle())
+        Imagine::decorateDialog(this, m_ui->verticalLayout, tr("Transfer tags"),
+            tr("Choose the tags to apply to this transfer."), m_ui->buttonBox);
 
     connect(m_ui->buttonBox, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(m_ui->buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);

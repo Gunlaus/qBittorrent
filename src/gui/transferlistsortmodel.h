@@ -50,7 +50,7 @@ public:
     void sort(int column, Qt::SortOrder order = Qt::AscendingOrder) override;
 
     void setStatusFilter(TorrentFilter::Status status);
-    void excludeFeaturedTransfer(const BitTorrent::Torrent *torrent);
+    void setFeaturedTransfer(const BitTorrent::Torrent *torrent, bool revealed = false);
     void setCategoryFilter(const QString &category);
     void disableCategoryFilter();
     void setTagFilter(const Tag &tag);
@@ -66,6 +66,7 @@ private:
     bool matchFilter(int sourceRow, const QModelIndex &sourceParent) const;
 
     TorrentFilter m_filter;
+    bool m_featuredRevealed = false;
     const BitTorrent::Torrent *m_featuredTransfer = nullptr;
     CachedSettingValue<int> m_subSortColumn;
     CachedSettingValue<int> m_subSortOrder;
