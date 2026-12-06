@@ -418,6 +418,11 @@ void OptionsDialog::loadBehaviorTabOptions()
             registry.setValue(u"URLAssociations/magnet"_s, progID);
             registry.endGroup();
 
+            // Declare the scheme on clean Windows profiles without replacing an existing handler.
+            const QSettings magnetScheme(u"HKEY_CLASSES_ROOT\\magnet"_s, QSettings::NativeFormat);
+            if (!magnetScheme.contains(u"URL Protocol"_s))
+                registry.setValue(u"Software/Classes/magnet/URL Protocol"_s, u""_s);
+
             registry.setValue(u"Software/RegisteredApplications/" + appName, QDir::toNativeSeparators(capabilities));
             registry.sync();
             if (registry.status() != QSettings::NoError)
