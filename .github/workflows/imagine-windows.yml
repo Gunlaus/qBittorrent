@@ -173,6 +173,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $exe = (Resolve-Path preview/qBittorrent/qbittorrent.exe).Path
           $profile = Join-Path $env:RUNNER_TEMP "ImagineSmoke-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          $configDir = Join-Path $profile 'qBittorrent/config'
+          New-Item -ItemType Directory -Path $configDir -Force | Out-Null
+          @'
+          [Preferences]
+          General\CloseToTray=false
+          General\ExitConfirm=false
+          General\SpeedInTitleBar=false
+          '@ | Set-Content (Join-Path $configDir 'qBittorrent.ini')
           $smoke = Start-Process -FilePath $exe -ArgumentList ('--confirm-legal-notice --profile="{0}"' -f $profile) -PassThru
           try {
             $deadline = (Get-Date).AddSeconds(45)
