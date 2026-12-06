@@ -191,6 +191,19 @@ jobs:
               $ready = $smoke.MainWindowTitle -match '^qBittorrent\s+v?5\.3\.1'
             } until ($ready -or (Get-Date) -ge $deadline)
             if (!$ready) { throw "qBittorrent main window did not appear. Observed title: $($smoke.MainWindowTitle)" }
+            # Exercise magnet argument parsing and forwarding to the existing instance.
+            $magnet = 'magnet:?xt=urn:btih:633aad6a2506f9b6a8bba665551998e7b43c620e&dn=ImagineMagnetSmoke'
+            $handoff = Start-Process -FilePath $exe -ArgumentList ('--profile="{0}" --skip-dialog=true --add-stopped=true "{1}"' -f $profile, $magnet) -PassThru
+            if (!$handoff.WaitForExit(15000) -or $handoff.ExitCode -ne 0) {
+              throw 'The magnet handoff process did not exit successfully'
+            }
+            $deadline = (Get-Date).AddSeconds(20)
+            do {
+              Start-Sleep -Milliseconds 500
+              $logs = Get-ChildItem $profile -Recurse -File -Filter qbittorrent.log
+              $added = $logs | Select-String -Pattern 'Added new torrent.*ImagineMagnetSmoke' -Quiet
+            } until ($added -or (Get-Date) -ge $deadline)
+            if (!$added) { throw 'The running client did not add the magnet' }
             if (!$smoke.CloseMainWindow() -or !$smoke.WaitForExit(20000)) {
               throw 'qBittorrent did not close cleanly after startup'
             }

@@ -67,7 +67,8 @@ DownloadFromURLDialog::DownloadFromURLDialog(QWidget *parent)
 {
     m_ui->setupUi(this);
 
-    if (UIThemeManager::instance()->isImagineStyle())
+    const bool imagine = UIThemeManager::instance()->isImagineStyle();
+    if (imagine)
     {
         setWindowTitle(tr("Add from link"));
         auto *form = qobject_cast<QVBoxLayout *>(layout());
@@ -92,7 +93,12 @@ DownloadFromURLDialog::DownloadFromURLDialog(QWidget *parent)
         form->insertLayout(1, linkHeader);
         connect(pasteButton, &QPushButton::clicked, this, [this]
         {
-            m_ui->textUrls->paste();
+            const QString clipboardText = qApp->clipboard()->text();
+            if (clipboardText.trimmed().isEmpty())
+                return;
+
+            m_ui->textUrls->setPlainText(clipboardText);
+            m_ui->textUrls->moveCursor(QTextCursor::End);
             m_ui->textUrls->setFocus();
         });
         m_ui->buttonBox->setCenterButtons(false);
@@ -105,11 +111,11 @@ DownloadFromURLDialog::DownloadFromURLDialog(QWidget *parent)
         updateLinkState();
     }
 
-    m_ui->buttonBox->button(QDialogButtonBox::Ok)->setText(UIThemeManager::instance()->isImagineStyle() ? tr("Add links") : tr("Download"));
+    m_ui->buttonBox->button(QDialogButtonBox::Ok)->setText(imagine ? tr("Add links") : tr("Download"));
     connect(m_ui->buttonBox, &QDialogButtonBox::accepted, this, &DownloadFromURLDialog::onSubmit);
     connect(m_ui->buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
-    m_ui->textUrls->setWordWrapMode(UIThemeManager::instance()->isImagineStyle()
+    m_ui->textUrls->setWordWrapMode(imagine
         ? QTextOption::WrapAnywhere : QTextOption::NoWrap);
 
     // Paste clipboard if there is an URL in it
@@ -133,9 +139,17 @@ DownloadFromURLDialog::DownloadFromURLDialog(QWidget *parent)
 
     if (!urls.isEmpty())
     {
-        m_ui->textUrls->setText(urls.join(u'\n') + u"\n");
-        m_ui->textUrls->moveCursor(QTextCursor::End);
-        m_ui->buttonBox->setFocus();
+        m_ui->textUrls->setPlainText(urls.join(u'\n') + u"\n");
+        if (imagine)
+        {
+            m_ui->textUrls->selectAll();
+            m_ui->textUrls->setFocus();
+        }
+        else
+        {
+            m_ui->textUrls->moveCursor(QTextCursor::End);
+            m_ui->buttonBox->setFocus();
+        }
     }
 
     if (const QSize dialogSize = m_storeDialogSize; dialogSize.isValid())

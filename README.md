@@ -20,6 +20,8 @@ The **Add torrent** dialog keeps setup options beside the selectable file list a
 
 Extract the complete release ZIP and launch **`qbittorrent.exe`**. The portable release stores its settings in the bundled `profile` folder.
 
+To open magnet links from your browser, go to **Tools → Options → Behavior → Magnet links** and click **Register for magnet links**. In Windows Default Apps, select **qBittorrent with Imagine** for **MAGNET**. If you move the portable folder, register it again from the new location.
+
 ## Build from source
 
 The `imagine` branch is based on qBittorrent 5.3.1. Use the [upstream build instructions](https://github.com/qbittorrent/qBittorrent/wiki/Compilation) for your platform. The **Build Imagine Desktop for Windows** workflow builds the portable release. The embedded visual resources are in [`src/gui/imagine`](src/gui/imagine).

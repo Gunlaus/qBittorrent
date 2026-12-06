@@ -39,6 +39,7 @@
 #include <QDebug>
 #include <QDesktopServices>
 #include <QDialogButtonBox>
+#include <QDir>
 #include <QEvent>
 #include <QFileDialog>
 #include <QMessageBox>
@@ -47,6 +48,7 @@
 
 #ifdef Q_OS_WIN
 #include <QProcess>
+#include <QSettings>
 #endif
 
 #include "base/bittorrent/session.h"
@@ -390,11 +392,52 @@ void OptionsDialog::loadBehaviorTabOptions()
 #endif
 
 #if defined(Q_OS_WIN)
-    connect(m_ui->buttonOpenDefaultApps, &QPushButton::clicked, this, [](bool)
+    if (QDir(QCoreApplication::applicationDirPath()).exists(u"profile"_s))
     {
-        const Path explorer = Utils::OS::windowsSystemPath().parentPath() / Path(u"explorer.exe"_s);
-        QProcess::startDetached(explorer.data(), {u"ms-settings:defaultapps"_s});
-    });
+        m_ui->groupFileAssociation->setTitle(tr("Magnet links"));
+        m_ui->labelSetAssoc->setText(tr("Register this portable copy with Windows, then select qBittorrent with Imagine for MAGNET in Default Apps."));
+        m_ui->buttonOpenDefaultApps->setText(tr("Register for magnet links"));
+        connect(m_ui->buttonOpenDefaultApps, &QPushButton::clicked, this, [this]
+        {
+            const QString appName = u"qBittorrent with Imagine"_s;
+            const QString executable = QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
+            const QString progID = u"qBittorrent.Imagine.Magnet"_s;
+            const QString capabilities = u"Software/Imagine/qBittorrent/Capabilities"_s;
+            QSettings registry(u"HKEY_CURRENT_USER"_s, QSettings::NativeFormat);
+
+            registry.beginGroup(u"Software/Classes/" + progID);
+            registry.setValue(u"Default"_s, tr("Magnet link"));
+            registry.setValue(u"URL Protocol"_s, u""_s);
+            registry.setValue(u"DefaultIcon/Default"_s, uR"("%1",0)"_s.arg(executable));
+            registry.setValue(u"shell/open/command/Default"_s, uR"("%1" "%2")"_s.arg(executable, u"%1"_s));
+            registry.endGroup();
+
+            registry.beginGroup(capabilities);
+            registry.setValue(u"ApplicationName"_s, appName);
+            registry.setValue(u"ApplicationDescription"_s, tr("Open magnet links with the portable Imagine build of qBittorrent."));
+            registry.setValue(u"URLAssociations/magnet"_s, progID);
+            registry.endGroup();
+
+            registry.setValue(u"Software/RegisteredApplications/" + appName, QDir::toNativeSeparators(capabilities));
+            registry.sync();
+            if (registry.status() != QSettings::NoError)
+            {
+                QMessageBox::warning(this, tr("Registration failed"), tr("Could not register this copy for magnet links in Windows."));
+                return;
+            }
+
+            const Path explorer = Utils::OS::windowsSystemPath().parentPath() / Path(u"explorer.exe"_s);
+            QProcess::startDetached(explorer.data(), {u"ms-settings:defaultapps?registeredAppUser=qBittorrent%20with%20Imagine"_s});
+        });
+    }
+    else
+    {
+        connect(m_ui->buttonOpenDefaultApps, &QPushButton::clicked, this, []
+        {
+            const Path explorer = Utils::OS::windowsSystemPath().parentPath() / Path(u"explorer.exe"_s);
+            QProcess::startDetached(explorer.data(), {u"ms-settings:defaultapps"_s});
+        });
+    }
 #elif defined(Q_OS_MACOS)
     m_ui->checkAssociateTorrents->setChecked(MacUtils::isTorrentFileAssocSet());
     m_ui->checkAssociateTorrents->setEnabled(!m_ui->checkAssociateTorrents->isChecked());
