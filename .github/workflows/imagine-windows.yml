@@ -171,12 +171,25 @@ jobs:
           Set-Content preview/qBittorrent/profile/README.txt "This folder keeps Imagine's portable profile separate from stock qBittorrent."
           & "$env:Qt_ROOT_DIR/bin/windeployqt.exe" --release --no-translations preview/qBittorrent/qbittorrent.exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $smoke = Start-Process -FilePath (Resolve-Path preview/qBittorrent/qbittorrent.exe) -ArgumentList '--version' -PassThru
-          if (!$smoke.WaitForExit(15000)) {
-            $smoke.Kill()
-            throw 'qBittorrent --version did not exit'
+          $exe = (Resolve-Path preview/qBittorrent/qbittorrent.exe).Path
+          $profile = Join-Path $env:RUNNER_TEMP "ImagineSmoke-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          $smoke = Start-Process -FilePath $exe -ArgumentList ('--confirm-legal-notice --profile="{0}"' -f $profile) -PassThru
+          try {
+            $deadline = (Get-Date).AddSeconds(45)
+            do {
+              Start-Sleep -Milliseconds 500
+              $smoke.Refresh()
+              if ($smoke.HasExited) { throw "qBittorrent exited during startup: $($smoke.ExitCode)" }
+              $ready = $smoke.MainWindowTitle -match '^qBittorrent\s+v?5\.3\.1'
+            } until ($ready -or (Get-Date) -ge $deadline)
+            if (!$ready) { throw "qBittorrent main window did not appear. Observed title: $($smoke.MainWindowTitle)" }
+            if (!$smoke.CloseMainWindow() -or !$smoke.WaitForExit(20000)) {
+              throw 'qBittorrent did not close cleanly after startup'
+            }
+            if ($smoke.ExitCode -ne 0) { throw "qBittorrent shutdown failed: $($smoke.ExitCode)" }
+          } finally {
+            if (!$smoke.HasExited) { $smoke.Kill() }
           }
-          if ($smoke.ExitCode -ne 0) { throw "qBittorrent startup failed: $($smoke.ExitCode)" }
           Compress-Archive -Path preview/qBittorrent -DestinationPath preview/qBittorrent-Imagine-Windows-x64.zip
 
       - name: Upload portable build
