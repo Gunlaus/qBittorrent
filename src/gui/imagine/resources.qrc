@@ -1,0 +1,30 @@
+<RCC>
+  <qresource prefix="/imagine">
+    <file>config.json</file>
+    <file>stylesheet.qss</file>
+    <file>icons/check-off.svg</file>
+    <file>icons/check-on.svg</file>
+    <file>icons/check-mixed.svg</file>
+    <file>icons/check-disabled.svg</file>
+    <file>icons/check-disabled-on.svg</file>
+    <file>icons/check-disabled-mixed.svg</file>
+    <file>icons/list-add.svg</file>
+    <file>icons/insert-link.svg</file>
+    <file>icons/list-remove.svg</file>
+    <file>icons/torrent-start.svg</file>
+    <file>icons/torrent-stop.svg</file>
+    <file>icons/directory.svg</file>
+    <file>icons/go-top.svg</file>
+    <file>icons/go-up.svg</file>
+    <file>icons/go-down.svg</file>
+    <file>icons/go-bottom.svg</file>
+    <file>icons/torrent-creator.svg</file>
+    <file>icons/configure.svg</file>
+    <file>icons/filter-all.svg</file>
+    <file>icons/downloading.svg</file>
+    <file>icons/upload.svg</file>
+    <file>icons/checked-completed.svg</file>
+    <file>icons/filter-active.svg</file>
+    <file>icons/edit-find.svg</file>
+  </qresource>
+</RCC>

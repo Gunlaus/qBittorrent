@@ -1960,12 +1960,13 @@ void OptionsDialog::initializeStyleCombo()
             , "Fusion is recommended for best compatibility with Windows dark mode").arg(u"Fusion"_s));
 #else
     m_ui->labelStyleHint->hide();
-    m_ui->layoutStyle->removeWidget(m_ui->labelStyleHint);
+    // Keep the restart hint visible on every desktop platform.
 #endif
 
+    m_ui->comboStyle->addItem(tr("Imagine"), u"Imagine"_s);
     m_ui->comboStyle->addItem(tr("System", "System default Qt style"), u"system"_s);
-    m_ui->comboStyle->setItemData(0, tr("Let Qt decide the style for this system"), Qt::ToolTipRole);
-    m_ui->comboStyle->insertSeparator(1);
+    m_ui->comboStyle->setItemData(1, tr("Let Qt decide the style for this system"), Qt::ToolTipRole);
+    m_ui->comboStyle->insertSeparator(2);
 
     QStringList styleNames = QStyleFactory::keys();
     std::ranges::sort(styleNames, Utils::Compare::NaturalLessThan<Qt::CaseInsensitive>());
@@ -1976,6 +1977,8 @@ void OptionsDialog::initializeStyleCombo()
     const QString selectedStyleName = prefStyleName.isEmpty() ? QApplication::style()->name() : prefStyleName;
     const int styleIndex = m_ui->comboStyle->findData(selectedStyleName, Qt::UserRole, Qt::MatchFixedString);
     m_ui->comboStyle->setCurrentIndex(std::max(0, styleIndex));
+    m_ui->labelStyleHint->show();
+    m_ui->labelStyleHint->setText(tr("Restart to apply the selected style. Imagine includes its own layout and palette."));
 }
 
 void OptionsDialog::initializeColorSchemeOptions()

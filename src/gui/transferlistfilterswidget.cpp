@@ -32,7 +32,9 @@
 #include <QIcon>
 #include <QListWidgetItem>
 #include <QMenu>
+#include <QLabel>
 #include <QScrollArea>
+#include "uithememanager.h"
 #include <QUrl>
 #include <QVBoxLayout>
 
@@ -53,6 +55,9 @@ TransferListFiltersWidget::TransferListFiltersWidget(QWidget *parent, TransferLi
     : QWidget(parent)
     , m_transferList {transferList}
 {
+    const bool imagine = UIThemeManager::instance()->isImagineStyle();
+    if (imagine)
+        setObjectName(u"imagineNavigation"_s);
     setBackgroundRole(QPalette::Base);
 
     Preferences *const pref = Preferences::instance();
@@ -60,13 +65,19 @@ TransferListFiltersWidget::TransferListFiltersWidget(QWidget *parent, TransferLi
     // Construct lists
     auto *mainWidget = new QWidget;
     auto *mainWidgetLayout = new QVBoxLayout(mainWidget);
-    mainWidgetLayout->setContentsMargins(0, 2, 0, 0);
-    mainWidgetLayout->setSpacing(2);
+    mainWidgetLayout->setContentsMargins(imagine ? 10 : 0, imagine ? 20 : 2, imagine ? 10 : 0, 0);
+    mainWidgetLayout->setSpacing(imagine ? 10 : 2);
+    if (imagine)
+    {
+        auto *brand = new QLabel(tr("Imagine"), mainWidget);
+        brand->setObjectName(u"imagineBrand"_s);
+        mainWidgetLayout->addWidget(brand);
+    }
     mainWidgetLayout->setAlignment(Qt::AlignLeft | Qt::AlignTop);
 
     {
         auto *statusFilterWidget = new StatusFilterWidget(this, transferList);
-        auto *item = new TransferListFiltersWidgetItem(tr("Status"), statusFilterWidget, this);
+        auto *item = new TransferListFiltersWidgetItem((imagine ? tr("Transfers") : tr("Status")), statusFilterWidget, this);
         item->setChecked(pref->getStatusFilterState());
         connect(item, &TransferListFiltersWidgetItem::toggled, statusFilterWidget, &StatusFilterWidget::toggleFilter);
         connect(item, &TransferListFiltersWidgetItem::toggled, pref, &Preferences::setStatusFilterState);

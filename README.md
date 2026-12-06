@@ -1,60 +1,25 @@
-# qBittorrent - A BitTorrent client in Qt
+# qBittorrent with Imagine
 
-[![GitHub Actions CI Status](https://github.com/qbittorrent/qBittorrent/actions/workflows/ci_ubuntu.yaml/badge.svg)](https://github.com/qbittorrent/qBittorrent/actions)
-[![Coverity Status](https://scan.coverity.com/projects/5494/badge.svg)](https://scan.coverity.com/projects/5494)
+**Imagine is an optional redesigned desktop workspace in this fork of [qBittorrent](https://github.com/qbittorrent/qBittorrent).** It brings the priority transfer, queue, and torrent inspector into one view using live data from the client.
 
-qBittorrent is a [BitTorrent] client programmed in C++ / Qt that uses
-[libtorrent] (sometimes called libtorrent-rasterbar) by Arvid Norberg.
+![Imagine workspace on Linux Qt showing the live priority transfer, transfer queue, and selection-driven inspector](docs/imagine-workspace.webp)
 
-It aims to be a good alternative to all other BitTorrent clients
-out there. qBittorrent is fast, stable and provides Unicode
-support as well as many features.
+[Windows downloads](https://github.com/Gunlaus/qBittorrent/releases) · [Upstream qBittorrent](https://github.com/qbittorrent/qBittorrent)
 
-The free [IP to Country Lite database] by [DB-IP] is used for resolving the countries of peers.
-The database is licensed under the [Creative Commons Attribution 4.0 International License].
+## Choose your style
 
-[BitTorrent]: https://en.wikipedia.org/wiki/BitTorrent
-[Creative Commons Attribution 4.0 International License]: https://creativecommons.org/licenses/by/4.0/
-[DB-IP]: https://db-ip.com/
-[IP to Country Lite database]: https://db-ip.com/db/download/ip-to-country-lite
-[libtorrent]: https://libtorrent.org/
+Open **Tools → Options → Behavior → Interface → Style**, select **Imagine**, and restart qBittorrent. Imagine is selected on a fresh profile. Pick **System** or **Fusion** and restart to return to the standard qBittorrent appearance and layout. Those styles can still load your own custom UI theme.
 
-## Installation
+- **Priority transfer** shows the active download at the front of the queue, its live speeds, progress, and ETA.
+- **Transfer queue** starts with Name, Progress, and Size. The header menu lets you choose more columns.
+- **Torrent details** shows the selected torrent's pieces, peer and seed information, tracker URLs, and file priorities in a right-hand inspector.
 
-Refer to the [INSTALL] file.
+## Run the Windows build
 
-[INSTALL]: INSTALL
+Extract the complete release ZIP and launch **`qbittorrent.exe`**. The portable release stores its settings in the bundled `profile` folder.
 
-## License
+## Build from source
 
-Refer to the [COPYING] file.
+The `imagine` branch is based on qBittorrent 5.3.1. Use the [upstream build instructions](https://github.com/qbittorrent/qBittorrent/wiki/Compilation) for your platform. The **Build Imagine Desktop for Windows** workflow builds the portable release. The embedded visual resources are in [`src/gui/imagine`](src/gui/imagine).
 
-[COPYING]: COPYING
-
-## PGP Public Key
-
-Starting from v3.3.4 all source tarballs and binaries are signed. \
-The key currently used is 4096R/[5B7CC9A2](https://pgp.mit.edu/pks/lookup?op=get&search=0x6E4A2D025B7CC9A2) with fingerprint `D8F3DA77AAC6741053599C136E4A2D025B7CC9A2`. \
-You can also [download it](https://github.com/qbittorrent/qBittorrent/raw/master/5B7CC9A2.asc). \
-**PREVIOUSLY** the following key was used to sign the v3.3.4 source tarballs and v3.3.4 Windows installer **only**: 4096R/[520EC6F6](https://pgp.mit.edu/pks/lookup?op=get&search=0xA1ACCAE4520EC6F6) with fingerprint `F4A5FD201B117B1C2AB590E2A1ACCAE4520EC6F6`.
-
-## Misc
-
-For more information please visit:
-<https://www.qbittorrent.org>
-
-Check out our wiki at:
-<https://wiki.qbittorrent.org>
-
-Use the forum for troubleshooting before reporting bugs:
-<https://forum.qbittorrent.org>
-
-Please report any bug (or feature request) to:
-<https://bugs.qbittorrent.org>
-
-Official IRC channel:
-[#qbittorrent on irc.libera.chat](ircs://irc.libera.chat:6697/qbittorrent)
-
------------------------------------------------------
-
-sledgehammer999 \<<sledgehammer999@qbittorrent.org>\>
+See [COPYING](COPYING) and the upstream source notices for licensing.

@@ -34,6 +34,8 @@
 
 #include <algorithm>
 #include <chrono>
+#include <limits>
+#include <memory>
 
 #include <QAction>
 #include <QActionGroup>
@@ -50,7 +52,10 @@
 #include <QMetaObject>
 #include <QMimeData>
 #include <QProcess>
+#include <QProgressBar>
 #include <QPushButton>
+#include <QPointer>
+#include <QVBoxLayout>
 #include <QShortcut>
 #include <QSplitter>
 #include <QStatusBar>
@@ -64,6 +69,8 @@
 
 #include "base/bittorrent/session.h"
 #include "base/bittorrent/sessionstatus.h"
+#include "base/bittorrent/torrent.h"
+#include "base/types.h"
 #include "base/global.h"
 #include "base/net/downloadmanager.h"
 #include "base/path.h"
@@ -230,9 +237,16 @@ MainWindow::MainWindow(IGUIApplication *app, const WindowState initialState, con
     m_tabs = new HidableTabWidget(this);
     connect(m_tabs.data(), &QTabWidget::currentChanged, this, &MainWindow::tabChanged);
 
+    const bool imagine = UIThemeManager::instance()->isImagineStyle();
     m_splitter = new QSplitter(Qt::Horizontal, this);
 
-    auto *hSplitter = new QSplitter(Qt::Vertical, this);
+    auto *hSplitter = new QSplitter(imagine ? Qt::Horizontal : Qt::Vertical, m_splitter);
+    if (imagine)
+    {
+        m_splitter->setHandleWidth(1);
+        hSplitter->setHandleWidth(1);
+        m_ui->toolBar->setIconSize(QSize(18, 18));
+    }
     hSplitter->setChildrenCollapsible(false);
     hSplitter->setFrameShape(QFrame::NoFrame);
 
@@ -273,8 +287,155 @@ MainWindow::MainWindow(IGUIApplication *app, const WindowState initialState, con
         on_actionOptions_triggered();
         m_options->showSpeedWidgetSetting();
     });
-    hSplitter->addWidget(m_transferListWidget);
+    if (imagine)
+    {
+        auto *queuePanel = new QWidget;
+        queuePanel->setObjectName(u"imagineQueuePanel"_s);
+        auto *queueLayout = new QVBoxLayout(queuePanel);
+        queueLayout->setContentsMargins(24, 20, 24, 20);
+        queueLayout->setSpacing(17);
+        auto *heading = new QLabel(tr("Transfers"), queuePanel);
+        heading->setObjectName(u"imagineTitle"_s);
+        queueLayout->addWidget(heading);
+
+        auto *feature = new QFrame(queuePanel);
+        feature->setObjectName(u"imaginePriority"_s);
+        auto *featureLayout = new QVBoxLayout(feature);
+        featureLayout->setContentsMargins(22, 18, 22, 17);
+        featureLayout->setSpacing(8);
+        auto *featureHeader = new QHBoxLayout;
+        auto *priorityLabel = new QLabel(tr("Priority transfer"), feature);
+        priorityLabel->setObjectName(u"imaginePriorityLabel"_s);
+        featureHeader->addWidget(priorityLabel);
+        featureHeader->addStretch();
+        auto *detailsButton = new QPushButton(tr("Details"), feature);
+        auto *queueButton = new QPushButton(tr("Show in queue"), feature);
+        detailsButton->setObjectName(u"imaginePrimaryButton"_s);
+        featureHeader->addWidget(detailsButton);
+        featureHeader->addWidget(queueButton);
+        featureLayout->addLayout(featureHeader);
+        auto *featureName = new QLabel(feature);
+        featureName->setObjectName(u"imagineTransferName"_s);
+        featureName->setTextFormat(Qt::PlainText);
+        featureName->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        featureName->setWordWrap(true);
+        featureLayout->addWidget(featureName);
+
+        auto *metrics = new QHBoxLayout;
+        metrics->setSpacing(19);
+        const auto addMetric = [feature, metrics](const QString &label)
+        {
+            auto *column = new QVBoxLayout;
+            column->setSpacing(3);
+            auto *caption = new QLabel(label, feature);
+            caption->setObjectName(u"imagineCaption"_s);
+            column->addWidget(caption);
+            auto *value = new QLabel(feature);
+            value->setObjectName(u"imagineMetric"_s);
+            column->addWidget(value);
+            metrics->addLayout(column, 1);
+            return value;
+        };
+        auto *download = addMetric(tr("Download"));
+        download->setObjectName(u"imagineDownloadMetric"_s);
+        auto *upload = addMetric(tr("Upload"));
+        auto *eta = addMetric(tr("Time remaining"));
+        featureLayout->addLayout(metrics);
+        auto *progress = new QProgressBar(feature);
+        progress->setObjectName(u"imaginePriorityProgress"_s);
+        progress->setRange(0, 1000);
+        progress->setTextVisible(false);
+        progress->setAccessibleName(tr("Priority transfer progress"));
+        featureLayout->addWidget(progress);
+        auto *summary = new QLabel(feature);
+        summary->setObjectName(u"imagineCaption"_s);
+        featureLayout->addWidget(summary);
+
+        queueLayout->addWidget(feature);
+        auto *queueHeading = new QLabel(tr("Transfer queue"), queuePanel);
+        queueHeading->setObjectName(u"imagineSection"_s);
+        queueLayout->addWidget(queueHeading);
+        queueLayout->addWidget(m_transferListWidget, 1);
+        hSplitter->insertWidget(0, queuePanel);
+
+        auto *session = BitTorrent::Session::instance();
+        // Keep the featured torrent stable while it remains at the same queue priority.
+        const auto featured = std::make_shared<QPointer<BitTorrent::Torrent>>();
+        const auto showFeaturedInQueue = std::make_shared<bool>(false);
+        queueButton->setCheckable(true);
+        const auto refreshFeature = [=, this](const BitTorrent::Torrent *removed = nullptr)
+        {
+            using enum BitTorrent::TorrentState;
+            BitTorrent::Torrent *candidate = nullptr;
+            const auto priority = [](const BitTorrent::Torrent *torrent)
+            {
+                const int position = torrent->queuePosition();
+                return position >= 0 ? position : std::numeric_limits<int>::max();
+            };
+            if (*featured && (featured->data() != removed))
+            {
+                const auto state = (*featured)->state();
+                if ((state == Downloading) || (state == ForcedDownloading))
+                    candidate = featured->data();
+            }
+            for (auto *torrent : session->torrents())
+            {
+                if (torrent == removed)
+                    continue;
+                if ((torrent->state() != Downloading) && (torrent->state() != ForcedDownloading))
+                    continue;
+                if (!candidate || (priority(torrent) < priority(candidate)))
+                    candidate = torrent;
+            }
+            *featured = candidate;
+            m_transferListWidget->excludeFeaturedTransfer(*showFeaturedInQueue ? nullptr : candidate);
+            featureName->setText(candidate ? candidate->name() : tr("No active downloads"));
+            featureName->setToolTip(candidate ? candidate->name() : QString {});
+            detailsButton->setEnabled(candidate != nullptr);
+            queueButton->setEnabled(candidate != nullptr);
+            download->setText(candidate ? Utils::Misc::friendlyUnit(candidate->downloadPayloadRate(), true) : u"—"_s);
+            upload->setText(candidate ? Utils::Misc::friendlyUnit(candidate->uploadPayloadRate(), true) : u"—"_s);
+            eta->setText(candidate ? Utils::Misc::userFriendlyDuration(candidate->eta(), MAX_ETA) : u"—"_s);
+            const int value = candidate ? qRound(std::clamp(candidate->progress(), 0.0, 1.0) * 1000) : 0;
+            progress->setValue(value);
+            summary->setText(candidate
+                ? tr("%1  ·  %2%").arg(Utils::Misc::friendlyUnit(candidate->totalSize()), locale().toString(value / 10.0, 'f', 1))
+                : tr("The next active download will appear here."));
+        };
+        connect(session, &BitTorrent::Session::torrentsUpdated, this, [refreshFeature] { refreshFeature(); });
+        connect(session, &BitTorrent::Session::torrentsLoaded, this, [refreshFeature] { refreshFeature(); });
+        connect(session, &BitTorrent::Session::torrentAdded, this, [refreshFeature] { refreshFeature(); });
+        connect(session, &BitTorrent::Session::torrentAboutToBeRemoved, this, [this, refreshFeature](BitTorrent::Torrent *torrent)
+        {
+            if (m_propertiesWidget->getCurrentTorrent() == torrent)
+                m_propertiesWidget->loadTorrentInfos(nullptr);
+            refreshFeature(torrent);
+        });
+        connect(detailsButton, &QPushButton::clicked, this, [this, featured]
+        {
+            if (!*featured)
+                return;
+            m_transferListWidget->selectionModel()->clear();
+            m_propertiesWidget->loadTorrentInfos(featured->data());
+        });
+        connect(queueButton, &QPushButton::toggled, this, [showFeaturedInQueue, queueButton, refreshFeature](const bool shown)
+        {
+            *showFeaturedInQueue = shown;
+            queueButton->setText(shown ? tr("Hide from queue") : tr("Show in queue"));
+            refreshFeature();
+        });
+        refreshFeature();
+        hSplitter->setStretchFactor(0, 2);
+        hSplitter->setStretchFactor(1, 1);
+    }
+    else
+    {
+        hSplitter->addWidget(m_transferListWidget);
+        connect(hSplitter, &QSplitter::splitterMoved, this, &MainWindow::saveSettings);
+    }
     hSplitter->addWidget(m_propertiesWidget);
+    if (imagine)
+        hSplitter->setSizes({750, 430});
     m_splitter->addWidget(hSplitter);
     m_splitter->setCollapsible(0, false);
     m_tabs->addTab(m_splitter,
@@ -1412,7 +1573,11 @@ void MainWindow::showFiltersSidebar(const bool show)
         // according to the relative weight of the sizes.
         m_splitter->setStretchFactor(0, 0);
         m_splitter->setStretchFactor(1, 1);
-        m_splitter->setSizes({Preferences::instance()->getFiltersSidebarWidth()});
+        const int sidebarWidth = Preferences::instance()->getFiltersSidebarWidth();
+        if (UIThemeManager::instance()->isImagineStyle())
+            m_splitter->setSizes({std::clamp(sidebarWidth, 180, 240), 1100});
+        else
+            m_splitter->setSizes({sidebarWidth});
     }
     else if (!show && m_transferListFiltersWidget)
     {

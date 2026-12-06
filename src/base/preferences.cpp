@@ -498,11 +498,7 @@ void Preferences::setWinStartup(const bool b)
 
 QString Preferences::getStyle() const
 {
-#ifdef Q_OS_WIN
-    const QString defaultStyleName = u"Fusion"_s;
-#else
-    const QString defaultStyleName = u"system"_s;
-#endif
+    const QString defaultStyleName = u"Imagine"_s;
     const auto styleName = value<QString>(u"Appearance/Style"_s);
     return styleName.isEmpty() ? defaultStyleName : styleName;
 }

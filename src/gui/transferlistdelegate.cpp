@@ -29,9 +29,12 @@
 
 #include "transferlistdelegate.h"
 
+#include <QApplication>
+#include <QPainter>
 #include <QModelIndex>
 
 #include "base/preferences.h"
+#include "uithememanager.h"
 #include "transferlistmodel.h"
 
 TransferListDelegate::TransferListDelegate(QObject *parent)
@@ -82,6 +85,39 @@ void TransferListDelegate::paint(QPainter *painter, const QStyleOptionViewItem &
 
             const QModelIndex statusIndex = index.siblingAtColumn(TransferListModel::TR_STATUS);
             const auto torrentState = statusIndex.data(TransferListModel::UnderlyingDataRole).value<TorrentState>();
+
+            if (UIThemeManager::instance()->isImagineStyle())
+            {
+                const QString value = index.data().toString();
+                QStyleOptionViewItem cell {option};
+                initStyleOption(&cell, index);
+                cell.text.clear();
+                const QStyle *style = cell.widget ? cell.widget->style() : QApplication::style();
+                style->drawControl(QStyle::CE_ItemViewItem, &cell, painter, cell.widget);
+                const QRect bounds = cell.rect.adjusted(9, 0, -9, 0);
+                const int labelWidth = cell.fontMetrics.horizontalAdvance(value);
+                const int trackWidth = bounds.width() - labelWidth - 9;
+                painter->save();
+                painter->setRenderHint(QPainter::Antialiasing);
+                if (trackWidth > 8)
+                {
+                    const QRectF track(bounds.left(), bounds.center().y() - 2, trackWidth, 4);
+                    painter->setPen(Qt::NoPen);
+                    painter->setBrush(QColor(54, 70, 88));
+                    painter->drawRoundedRect(track, 2, 2);
+                    if (progress > 0)
+                    {
+                        painter->setBrush(isEnableState(torrentState) ? QColor(67, 180, 255) : QColor(111, 132, 155));
+                        painter->drawRoundedRect(QRectF(track.topLeft(),
+                            QSizeF(track.width() * std::clamp(progress, 0, 100) / 100.0, track.height())), 2, 2);
+                    }
+                }
+                painter->setPen(QColor(205, 220, 236));
+                painter->setFont(cell.font);
+                painter->drawText(bounds, Qt::AlignVCenter | Qt::AlignRight, value);
+                painter->restore();
+                break;
+            }
 
             QStyleOptionViewItem customOption {option};
             customOption.state.setFlag(QStyle::State_Enabled, isEnableState(torrentState));

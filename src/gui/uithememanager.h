@@ -60,6 +60,7 @@ public:
     static void initInstance();
     static void freeInstance();
     static UIThemeManager *instance();
+    bool isImagineStyle() const { return m_imagineStyle; }
 
 #ifdef QBT_HAS_COLORSCHEME_OPTION
     ColorScheme colorScheme() const;
@@ -96,6 +97,7 @@ private:
     QIcon getIcon(const QString &iconId, const QString &fallback, ColorMode colorMode) const;
 
     static UIThemeManager *m_instance;
+    const bool m_imagineStyle;
     const bool m_useCustomTheme;
 #ifdef QBT_HAS_COLORSCHEME_OPTION
     SettingValue<ColorScheme> m_colorSchemeSetting;

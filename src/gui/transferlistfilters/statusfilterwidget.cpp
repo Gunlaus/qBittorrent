@@ -30,6 +30,7 @@
 #include "statusfilterwidget.h"
 
 #include <QListWidgetItem>
+#include <QAction>
 #include <QMenu>
 
 #include "base/bittorrent/session.h"
@@ -197,6 +198,29 @@ void StatusFilterWidget::hideZeroItems()
         setCurrentRow(TorrentFilter::All, QItemSelectionModel::SelectCurrent);
 }
 
+void StatusFilterWidget::applyCompactVisibility()
+{
+    if (!UIThemeManager::instance()->isImagineStyle() || m_showAllStates)
+        return;
+    for (int index = 0; index < count(); ++index)
+    {
+        switch (index)
+        {
+        case TorrentFilter::All:
+        case TorrentFilter::Downloading:
+        case TorrentFilter::Seeding:
+        case TorrentFilter::Completed:
+        case TorrentFilter::Active:
+            break;
+        default:
+            item(index)->setHidden(true);
+        }
+    }
+    if (currentItem() && currentItem()->isHidden())
+        setCurrentRow(TorrentFilter::All, QItemSelectionModel::SelectCurrent);
+    updateGeometry();
+}
+
 void StatusFilterWidget::update(const QList<BitTorrent::Torrent *> &torrents)
 {
     for (const BitTorrent::Torrent *torrent : torrents)
@@ -209,12 +233,25 @@ void StatusFilterWidget::update(const QList<BitTorrent::Torrent *> &torrents)
         hideZeroItems();
         updateGeometry();
     }
+    applyCompactVisibility();
 }
 
 void StatusFilterWidget::showMenu()
 {
     QMenu *menu = new QMenu(this);
     menu->setAttribute(Qt::WA_DeleteOnClose);
+    if (UIThemeManager::instance()->isImagineStyle())
+    {
+        auto *showAll = menu->addAction(tr("Show all status filters"));
+        showAll->setCheckable(true);
+        showAll->setChecked(m_showAllStates);
+        connect(showAll, &QAction::toggled, this, [this](const bool enabled)
+        {
+            m_showAllStates = enabled;
+            configure();
+        });
+        menu->addSeparator();
+    }
 
     menu->addAction(UIThemeManager::instance()->getIcon(u"torrent-start"_s, u"media-playback-start"_s), tr("Start torrents")
         , transferList(), &TransferListWidget::startVisibleTorrents);
@@ -276,6 +313,7 @@ void StatusFilterWidget::torrentAboutToBeDeleted(BitTorrent::Torrent *const torr
         hideZeroItems();
         updateGeometry();
     }
+    applyCompactVisibility();
 }
 
 void StatusFilterWidget::configure()
@@ -290,5 +328,6 @@ void StatusFilterWidget::configure()
             item(i)->setHidden(false);
     }
 
+    applyCompactVisibility();
     updateGeometry();
 }

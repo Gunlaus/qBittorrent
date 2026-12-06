@@ -39,6 +39,8 @@ class QPushButton;
 class QTreeView;
 
 class DownloadedPiecesBar;
+class QLabel;
+class QVBoxLayout;
 class LineEdit;
 class PeerListWidget;
 class PieceAvailabilityBar;
@@ -61,11 +63,7 @@ class PropertiesWidget : public QWidget
     Q_DISABLE_COPY_MOVE(PropertiesWidget)
 
 public:
-    enum SlideState
-    {
-        REDUCED,
-        VISIBLE
-    };
+    enum SlideState { VISIBLE, REDUCED };
 
     explicit PropertiesWidget(QWidget *parent);
     ~PropertiesWidget() override;
@@ -107,19 +105,25 @@ private:
     QPushButton *getButtonFromIndex(int index);
     void showContentFilterContextMenu();
     void setContentFilterPattern();
+    void showDetailPage(int index);
 
+    QVBoxLayout *m_overviewPeers = nullptr;
+    QVBoxLayout *m_overviewTrackers = nullptr;
+    QVBoxLayout *m_overviewFiles = nullptr;
+    QLabel *m_peerSummary = nullptr;
+    QLabel *m_selectionName = nullptr;
     Ui::PropertiesWidget *m_ui = nullptr;
     BitTorrent::Torrent *m_torrent = nullptr;
-    SlideState m_state;
+    SlideState m_state = VISIBLE;
+    QList<int> m_slideSizes;
+    int m_handleWidth = -1;
     PeerListWidget *m_peerList = nullptr;
     TrackerListWidget *m_trackerList = nullptr;
     QWidget *m_speedWidget = nullptr;
-    QList<int> m_slideSizes;
     DownloadedPiecesBar *m_downloadedPieces = nullptr;
     PieceAvailabilityBar *m_piecesAvailability = nullptr;
     PropTabBar *m_tabBar = nullptr;
     LineEdit *m_contentFilterLine = nullptr;
-    int m_handleWidth = -1;
 
     SettingValue<FilterPatternFormat> m_storeFilterPatternFormat;
 };

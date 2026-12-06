@@ -33,13 +33,15 @@
 #include <QDateTime>
 #include <QDebug>
 #include <QFuture>
+#include <QLabel>
 #include <QListWidgetItem>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPointer>
-#include <QSplitter>
 #include <QShortcut>
+#include <QScrollArea>
 #include <QStackedWidget>
+#include <QSplitter>
 #include <QUrl>
 
 #include "base/bittorrent/infohash.h"
@@ -54,6 +56,7 @@
 #include "gui/autoexpandabledialog.h"
 #include "gui/filterpatternformatmenu.h"
 #include "gui/lineedit.h"
+#include "gui/trackerlist/trackerlistmodel.h"
 #include "gui/trackerlist/trackerlistwidget.h"
 #include "gui/uithememanager.h"
 #include "gui/utils.h"
@@ -71,16 +74,39 @@ PropertiesWidget::PropertiesWidget(QWidget *parent)
     , m_storeFilterPatternFormat {u"GUI/PropertiesWidget/FilterPatternFormat"_s}
 {
     m_ui->setupUi(this);
+    const bool imagine = UIThemeManager::instance()->isImagineStyle();
+    if (imagine)
+    {
+        setObjectName(u"imagineInspector"_s);
+        m_ui->verticalLayout->setContentsMargins(18, 20, 18, 17);
+        m_ui->verticalLayout->setSpacing(10);
+        setMinimumWidth(392);
+        auto *heading = new QLabel(tr("Torrent details"), this);
+        heading->setObjectName(u"imagineSection"_s);
+        m_selectionName = new QLabel(this);
+        m_selectionName->setObjectName(u"imagineSelection"_s);
+        m_selectionName->setTextFormat(Qt::PlainText);
+        m_selectionName->setWordWrap(true);
+        m_selectionName->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        m_selectionName->setText(tr("Select a torrent to inspect"));
+        auto *pieceHeading = new QLabel(tr("Piece map"), this);
+        pieceHeading->setObjectName(u"imagineCaption"_s);
+        m_ui->verticalLayout->insertWidget(0, heading);
+        m_ui->verticalLayout->insertWidget(1, m_selectionName);
+        m_ui->verticalLayout->insertWidget(2, pieceHeading);
+        m_ui->verticalLayout->insertWidget(3, m_ui->groupBar);
+    }
 #ifndef Q_OS_MACOS
     setAutoFillBackground(true);
 #endif
 
-    m_state = VISIBLE;
-
     // Torrent content filtering
     m_contentFilterLine = new LineEdit(this);
     m_contentFilterLine->setPlaceholderText(tr("Filter files..."));
-    m_contentFilterLine->setFixedWidth(300);
+    if (imagine)
+        m_contentFilterLine->setMinimumWidth(80);
+    else
+        m_contentFilterLine->setFixedWidth(300);
     m_contentFilterLine->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(m_contentFilterLine, &QWidget::customContextMenuRequested, this, &PropertiesWidget::showContentFilterContextMenu);
     connect(m_contentFilterLine, &LineEdit::textUpdated, this, &PropertiesWidget::setContentFilterPattern);
@@ -105,14 +131,14 @@ PropertiesWidget::PropertiesWidget(QWidget *parent)
     m_ui->tempProgressBarArea->setVisible(false);
     m_downloadedPieces = new DownloadedPiecesBar(this);
     m_ui->groupBarLayout->addWidget(m_downloadedPieces, 0, 1);
-    m_downloadedPieces->setFixedHeight(barHeight);
+    m_downloadedPieces->setFixedHeight(imagine ? 12 : barHeight);
     m_downloadedPieces->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
     // Pieces availability bar
     m_ui->tempAvailabilityBarArea->setVisible(false);
     m_piecesAvailability = new PieceAvailabilityBar(this);
     m_ui->groupBarLayout->addWidget(m_piecesAvailability, 1, 1);
-    m_piecesAvailability->setFixedHeight(barHeight);
+    m_piecesAvailability->setFixedHeight(imagine ? 8 : barHeight);
     m_piecesAvailability->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
     // Tracker list
@@ -127,14 +153,66 @@ PropertiesWidget::PropertiesWidget(QWidget *parent)
     // Peers list
     m_peerList = new PeerListWidget(this);
     m_ui->vBoxLayoutPeerPage->addWidget(m_peerList);
+    if (imagine)
+    {
+        const auto *preferences = Preferences::instance();
+        if (preferences->getPeerListState().isEmpty())
+        {
+            for (int i = 0; i < m_peerList->header()->count(); ++i)
+                m_peerList->setColumnHidden(i, (i != PeerListWidget::IP)
+                    && (i != PeerListWidget::PROGRESS) && (i != PeerListWidget::DOWN_SPEED));
+            m_peerList->header()->setSectionResizeMode(PeerListWidget::IP, QHeaderView::Stretch);
+            m_peerList->setColumnWidth(PeerListWidget::PROGRESS, 80);
+            m_peerList->setColumnWidth(PeerListWidget::DOWN_SPEED, 88);
+        }
+        if (preferences->getTrackerListState().isEmpty())
+        {
+            for (int i = 0; i < m_trackerList->header()->count(); ++i)
+                m_trackerList->setColumnHidden(i, (i != TrackerListModel::COL_URL)
+                    && (i != TrackerListModel::COL_STATUS));
+            m_trackerList->header()->setSectionResizeMode(TrackerListModel::COL_URL, QHeaderView::Stretch);
+            m_trackerList->setColumnWidth(TrackerListModel::COL_STATUS, 112);
+        }
+
+        auto *overview = new QScrollArea(this);
+        overview->setObjectName(u"imagineOverview"_s);
+        overview->setFrameShape(QFrame::NoFrame);
+        overview->setWidgetResizable(true);
+        auto *overviewContents = new QWidget(overview);
+        auto *overviewLayout = new QVBoxLayout(overviewContents);
+        overviewLayout->setContentsMargins(0, 0, 0, 0);
+        overviewLayout->setSpacing(12);
+        const auto addSection = [overviewLayout, overviewContents] (const QString &title, const int height)
+        {
+            auto *section = new QWidget(overviewContents);
+            section->setMinimumHeight(height);
+            auto *layout = new QVBoxLayout(section);
+            layout->setContentsMargins(0, 0, 0, 0);
+            layout->setSpacing(6);
+            auto *label = new QLabel(title, section);
+            label->setObjectName(u"imagineOverviewHeading"_s);
+            layout->addWidget(label);
+            overviewLayout->addWidget(section, height == 180 ? 1 : 0);
+            return layout;
+        };
+        m_overviewPeers = addSection(tr("Peers and seeds"), 105);
+        m_peerSummary = qobject_cast<QLabel *>(m_overviewPeers->itemAt(0)->widget());
+        m_overviewTrackers = addSection(tr("Trackers"), 140);
+        m_overviewFiles = addSection(tr("Files"), 180);
+        overview->setWidget(overviewContents);
+        m_ui->stackedProperties->addWidget(overview);
+    }
     // Tab bar
     m_tabBar = new PropTabBar(nullptr);
     m_tabBar->setContentsMargins(0, 5, 0, 5);
-    m_ui->verticalLayout->addLayout(m_tabBar);
-    connect(m_tabBar, &PropTabBar::tabChanged, m_ui->stackedProperties, &QStackedWidget::setCurrentIndex);
-    connect(m_tabBar, &PropTabBar::tabChanged, this, &PropertiesWidget::saveSettings);
+    if (imagine)
+        m_ui->verticalLayout->insertLayout(4, m_tabBar);
+    else
+        m_ui->verticalLayout->addLayout(m_tabBar);
     connect(m_tabBar, &PropTabBar::visibilityToggled, this, &PropertiesWidget::setVisibility);
     connect(m_tabBar, &PropTabBar::visibilityToggled, this, &PropertiesWidget::saveSettings);
+    connect(m_tabBar, &PropTabBar::tabChanged, this, &PropertiesWidget::showDetailPage);
+    connect(m_tabBar, &PropTabBar::tabChanged, this, &PropertiesWidget::saveSettings);
 
     const auto *editWebSeedsHotkey = new QShortcut(Qt::Key_F2, m_ui->listWebSeeds, nullptr, nullptr, Qt::WidgetShortcut);
     connect(editWebSeedsHotkey, &QShortcut::activated, this, &PropertiesWidget::editWebSeed);
@@ -142,6 +220,8 @@ PropertiesWidget::PropertiesWidget(QWidget *parent)
     connect(deleteWebSeedsHotkey, &QShortcut::activated, this, &PropertiesWidget::deleteSelectedUrlSeeds);
     connect(m_ui->listWebSeeds, &QListWidget::doubleClicked, this, &PropertiesWidget::editWebSeed);
 
+    if (imagine)
+        loadTorrentInfos(nullptr);
     configure();
     connect(Preferences::instance(), &Preferences::changed, this, &PropertiesWidget::configure);
 }
@@ -306,6 +386,12 @@ void PropertiesWidget::loadTorrentInfos(BitTorrent::Torrent *const torrent)
 {
     clear();
     m_torrent = torrent;
+    if (m_selectionName)
+    {
+        m_selectionName->setText(torrent ? torrent->name() : tr("Select a torrent to inspect"));
+        m_ui->stackedProperties->setVisible(torrent != nullptr);
+        m_ui->groupBar->setVisible(torrent != nullptr);
+    }
     m_downloadedPieces->setTorrent(m_torrent);
     m_piecesAvailability->setTorrent(m_torrent);
     m_trackerList->setTorrent(m_torrent);
@@ -345,41 +431,62 @@ void PropertiesWidget::loadTorrentInfos(BitTorrent::Torrent *const torrent)
 
 void PropertiesWidget::readSettings()
 {
-    const Preferences *const pref = Preferences::instance();
-    // Restore splitter sizes
-    QStringList sizesStr = pref->getPropSplitterSizes().split(u',');
-    if (sizesStr.size() == 2)
+    if (!m_selectionName)
     {
-        m_slideSizes << sizesStr.first().toInt();
-        m_slideSizes << sizesStr.last().toInt();
-        auto *hSplitter = static_cast<QSplitter *>(parentWidget());
-        hSplitter->setSizes(m_slideSizes);
+        const Preferences *const pref = Preferences::instance();
+        // Restore splitter sizes
+        QStringList sizesStr = pref->getPropSplitterSizes().split(u',');
+        if (sizesStr.size() == 2)
+        {
+            m_slideSizes << sizesStr.first().toInt();
+            m_slideSizes << sizesStr.last().toInt();
+            auto *hSplitter = static_cast<QSplitter *>(parentWidget());
+            hSplitter->setSizes(m_slideSizes);
+        }
+        const int currentTab = pref->getPropCurTab();
+        const bool visible = pref->getPropVisible();
+        m_ui->filesList->header()->restoreState(pref->getPropFileListState());
+        m_tabBar->setCurrentIndex(currentTab);
+        if (!visible)
+            setVisibility(false);
+        return;
     }
-    const int currentTab = pref->getPropCurTab();
-    const bool visible = pref->getPropVisible();
-    m_ui->filesList->header()->restoreState(pref->getPropFileListState());
+    const int currentTab = SettingValue<int> {u"GUI/Imagine/InspectorTab"_s}.get(PropTabBar::OverviewTab);
+    const QByteArray fileHeader = SettingValue<QByteArray> {u"GUI/Imagine/FilesHeader"_s}.get({});
+    if (!m_ui->filesList->header()->restoreState(fileHeader))
+    {
+        for (int i = TorrentContentWidget::Progress; i < m_ui->filesList->header()->count(); ++i)
+            m_ui->filesList->setColumnHidden(i, true);
+        m_ui->filesList->header()->setStretchLastSection(false);
+        m_ui->filesList->header()->setSectionResizeMode(TorrentContentWidget::Name, QHeaderView::Stretch);
+        m_ui->filesList->setColumnWidth(TorrentContentWidget::Size, 80);
+    }
     m_tabBar->setCurrentIndex(currentTab);
-    if (!visible)
-        setVisibility(false);
 }
 
 void PropertiesWidget::saveSettings()
 {
-    Preferences *const pref = Preferences::instance();
-    pref->setPropVisible(m_state == VISIBLE);
-    // Splitter sizes
-    auto *hSplitter = static_cast<QSplitter *>(parentWidget());
-    QList<int> sizes;
-    if (m_state == VISIBLE)
-        sizes = hSplitter->sizes();
-    else
-        sizes = m_slideSizes;
+    if (!m_selectionName)
+    {
+        Preferences *const pref = Preferences::instance();
+        pref->setPropVisible(m_state == VISIBLE);
+        // Splitter sizes
+        auto *hSplitter = static_cast<QSplitter *>(parentWidget());
+        QList<int> sizes;
+        if (m_state == VISIBLE)
+            sizes = hSplitter->sizes();
+        else
+            sizes = m_slideSizes;
 
-    if (sizes.size() == 2)
-        pref->setPropSplitterSizes(QString::number(sizes.first()) + u',' + QString::number(sizes.last()));
-    pref->setPropFileListState(m_ui->filesList->header()->saveState());
-    // Remember current tab
-    pref->setPropCurTab(m_tabBar->currentIndex());
+        if (sizes.size() == 2)
+            pref->setPropSplitterSizes(QString::number(sizes.first()) + u',' + QString::number(sizes.last()));
+        pref->setPropFileListState(m_ui->filesList->header()->saveState());
+        // Remember current tab
+        pref->setPropCurTab(m_tabBar->currentIndex());
+        return;
+    }
+    SettingValue<QByteArray> {u"GUI/Imagine/FilesHeader"_s} = m_ui->filesList->header()->saveState();
+    SettingValue<int> {u"GUI/Imagine/InspectorTab"_s} = m_tabBar->currentIndex();
 }
 
 void PropertiesWidget::reloadPreferences()
@@ -389,10 +496,50 @@ void PropertiesWidget::reloadPreferences()
     m_peerList->updatePeerCountryResolutionState();
 }
 
+void PropertiesWidget::showDetailPage(const int index)
+{
+    // The overview hosts the native views, including their models and context menus.
+    if (index == PropTabBar::OverviewTab)
+    {
+        m_overviewPeers->addWidget(m_peerList, 1);
+        m_overviewTrackers->addWidget(m_trackerList, 1);
+        m_overviewFiles->addWidget(m_ui->filesList, 1);
+    }
+    else if (m_ui->stackedProperties->currentIndex() == PropTabBar::OverviewTab)
+    {
+        m_ui->vBoxLayoutPeerPage->addWidget(m_peerList);
+        m_ui->hBoxLayoutTrackers->insertWidget(0, m_trackerList);
+        m_ui->verticalLayout_3->addWidget(m_ui->filesList);
+    }
+
+    m_ui->stackedProperties->setCurrentIndex(index);
+    m_peerList->show();
+    m_trackerList->show();
+    m_ui->filesList->show();
+}
+
 void PropertiesWidget::loadDynamicData()
 {
     // Refresh only if the torrent handle is valid and visible
     if (!m_torrent || (m_state != VISIBLE)) return;
+
+    if (m_selectionName)
+        m_selectionName->setText(m_torrent->name());
+
+    if (m_torrent->hasMetadata() && (m_selectionName
+        || (m_ui->stackedProperties->currentIndex() == PropTabBar::MainTab)))
+    {
+        // Progress
+        const qreal progress = m_torrent->progress() * 100.;
+        m_ui->labelProgressVal->setText(Utils::String::fromDouble(progress, 1) + u'%');
+
+        m_torrent->fetchDownloadingPieces().then(this
+                , [this, torrent = QPointer(m_torrent)](const QBitArray &downloadingPieces)
+        {
+            if (m_torrent && (m_torrent == torrent))
+                m_downloadedPieces->setProgress(m_torrent->pieces(), downloadingPieces);
+        });
+    }
 
     // Transfer infos
     switch (m_ui->stackedProperties->currentIndex())
@@ -486,23 +633,18 @@ void PropertiesWidget::loadDynamicData()
                 {
                     showPiecesAvailability(false);
                 }
-
-                // Progress
-                qreal progress = m_torrent->progress() * 100.;
-                m_ui->labelProgressVal->setText(Utils::String::fromDouble(progress, 1) + u'%');
-
-                m_torrent->fetchDownloadingPieces().then(this
-                        , [this, torrent = QPointer(m_torrent)](const QBitArray &downloadingPieces)
-                {
-                    if (m_torrent && (m_torrent == torrent))
-                        m_downloadedPieces->setProgress(m_torrent->pieces(), downloadingPieces);
-                });
             }
             else
             {
                 showPiecesAvailability(false);
             }
         }
+        break;
+    case PropTabBar::OverviewTab:
+        m_peerSummary->setText(tr("Peers and seeds  ·  %1 peers / %2 seeds")
+            .arg(m_torrent->leechsCount()).arg(m_torrent->seedsCount()));
+        m_peerList->loadPeers(m_torrent);
+        m_ui->filesList->refresh();
         break;
     case PropTabBar::PeersTab:
         // Load peers

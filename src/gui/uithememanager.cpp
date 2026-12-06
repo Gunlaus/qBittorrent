@@ -79,7 +79,8 @@ void UIThemeManager::initInstance()
 }
 
 UIThemeManager::UIThemeManager()
-    : m_useCustomTheme {Preferences::instance()->useCustomUITheme()}
+    : m_imagineStyle {Preferences::instance()->getStyle() == u"Imagine"}
+    , m_useCustomTheme {!m_imagineStyle && Preferences::instance()->useCustomUITheme()}
 #ifdef QBT_HAS_COLORSCHEME_OPTION
     , m_colorSchemeSetting {u"Appearance/ColorScheme"_s}
 #endif
@@ -92,7 +93,8 @@ UIThemeManager::UIThemeManager()
     updateSystemColorMode();
 #endif
 
-    if (const QString styleName = Preferences::instance()->getStyle(); styleName.compare(u"system", Qt::CaseInsensitive) != 0)
+    const QString styleName = m_imagineStyle ? u"Fusion"_s : Preferences::instance()->getStyle();
+    if (styleName.compare(u"system", Qt::CaseInsensitive) != 0)
     {
         if (!QApplication::setStyle(styleName))
             LogMsg(tr("Set app style failed. Unknown style: \"%1\"").arg(styleName), Log::WARNING);
@@ -121,10 +123,12 @@ UIThemeManager::UIThemeManager()
         }
     }
 
-    if (!m_themeSource)
+    if (m_imagineStyle)
+        m_themeSource = std::make_unique<FolderThemeSource>(Path(u":/imagine"_s));
+    else if (!m_themeSource)
         m_themeSource = std::make_unique<DefaultThemeSource>();
 
-    if (m_useCustomTheme)
+    if (m_imagineStyle || m_useCustomTheme)
     {
         applyPalette();
         applyStyleSheet();

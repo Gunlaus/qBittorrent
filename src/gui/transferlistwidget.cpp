@@ -154,7 +154,21 @@ TransferListWidget::TransferListWidget(IGUIApplication *app, QWidget *parent)
     header()->setTextElideMode(Qt::ElideRight);
 
     // Default hidden columns
-    if (!columnLoaded)
+    if (!columnLoaded && UIThemeManager::instance()->isImagineStyle())
+    {
+        for (int column = 0; column < TransferListModel::NB_COLUMNS; ++column)
+        {
+            setColumnHidden(column, (column != TransferListModel::TR_NAME)
+                && (column != TransferListModel::TR_PROGRESS) && (column != TransferListModel::TR_SIZE));
+        }
+        header()->moveSection(header()->visualIndex(TransferListModel::TR_PROGRESS),
+            header()->visualIndex(TransferListModel::TR_SIZE));
+        resizeColumnToContents(TransferListModel::TR_SIZE);
+        setColumnWidth(TransferListModel::TR_PROGRESS, 124);
+        header()->setSectionResizeMode(TransferListModel::TR_NAME, QHeaderView::Stretch);
+    }
+
+    else if (!columnLoaded)
     {
         setColumnHidden(TransferListModel::TR_CREATE_DATE, true);
         setColumnHidden(TransferListModel::TR_ADD_DATE, true);
@@ -579,8 +593,15 @@ void TransferListWidget::copySelectedComments() const
     qApp->clipboard()->setText(torrentComments.join(u"\n---------\n"));
 }
 
+void TransferListWidget::excludeFeaturedTransfer(BitTorrent::Torrent *torrent)
+{
+    m_sortFilterModel->excludeFeaturedTransfer(torrent);
+}
+
 void TransferListWidget::hideQueuePosColumn(bool hide)
 {
+    if (UIThemeManager::instance()->isImagineStyle() && !hide)
+        return;
     setColumnHidden(TransferListModel::TR_QUEUE_POSITION, hide);
     if (!hide && (columnWidth(TransferListModel::TR_QUEUE_POSITION) == 0))
         resizeColumnToContents(TransferListModel::TR_QUEUE_POSITION);
@@ -1404,12 +1425,18 @@ void TransferListWidget::applyStatusFilter(const int filterIndex)
 
 void TransferListWidget::saveSettings()
 {
-    Preferences::instance()->setTransHeaderState(header()->saveState());
+    if (UIThemeManager::instance()->isImagineStyle())
+        SettingValue<QByteArray> {u"GUI/Imagine/TransferListHeader"_s} = header()->saveState();
+    else
+        Preferences::instance()->setTransHeaderState(header()->saveState());
 }
 
 bool TransferListWidget::loadSettings()
 {
-    return header()->restoreState(Preferences::instance()->getTransHeaderState());
+    const QByteArray state = UIThemeManager::instance()->isImagineStyle()
+        ? SettingValue<QByteArray> {u"GUI/Imagine/TransferListHeader"_s}.get({})
+        : Preferences::instance()->getTransHeaderState();
+    return header()->restoreState(state);
 }
 
 void TransferListWidget::dragEnterEvent(QDragEnterEvent *event)

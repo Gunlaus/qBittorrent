@@ -97,6 +97,7 @@ public slots:
     void setTorrentOptions();
     void previewSelectedTorrents();
     void hideQueuePosColumn(bool hide);
+    void excludeFeaturedTransfer(BitTorrent::Torrent *torrent);
     void applyFilter(const QString &name, const TransferListModel::Column &type);
     void applyStatusFilter(int filterIndex);
     void applyCategoryFilter(const QString &category);

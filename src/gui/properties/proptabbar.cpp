@@ -42,6 +42,13 @@ PropTabBar::PropTabBar(QWidget *parent)
     setAlignment(Qt::AlignLeft | Qt::AlignCenter);
     setSpacing(3);
     m_btnGroup = new QButtonGroup(this);
+    const bool imagine = UIThemeManager::instance()->isImagineStyle();
+    if (imagine)
+    {
+        auto *overviewButton = new QPushButton(tr("Overview"), parent);
+        addWidget(overviewButton);
+        m_btnGroup->addButton(overviewButton, OverviewTab);
+    }
     // General tab
     QPushButton *mainInfosButton = new QPushButton(
 #ifndef Q_OS_MACOS
@@ -98,6 +105,18 @@ PropTabBar::PropTabBar(QWidget *parent)
     speedButton->setShortcut(Qt::ALT | Qt::Key_D);
     addWidget(speedButton);
     m_btnGroup->addButton(speedButton, SpeedTab);
+    if (imagine)
+    {
+        for (auto *button : m_btnGroup->buttons())
+        {
+            button->setIcon(QIcon {});
+            button->setCheckable(true);
+            button->setObjectName(u"imagineInspectorTab"_s);
+        }
+        URLSeedsButton->setText(tr("HTTP"));
+        URLSeedsButton->setToolTip(tr("HTTP Sources"));
+        filesButton->setText(tr("Files"));
+    }
     // SIGNAL/SLOT
     connect(m_btnGroup, &QButtonGroup::idClicked
             , this, &PropTabBar::setCurrentIndex);
@@ -110,31 +129,48 @@ int PropTabBar::currentIndex() const
 
 void PropTabBar::setCurrentIndex(int index)
 {
-    if (index >= m_btnGroup->buttons().size())
-        index = 0;
-    // If asked to hide or if the currently selected tab is clicked
-    if ((index < 0) || (m_currentIndex == index))
+    if (!UIThemeManager::instance()->isImagineStyle())
     {
+        if (index == OverviewTab)
+            index = MainTab;
+        if (index >= m_btnGroup->buttons().size())
+            index = 0;
+        // If asked to hide or if the currently selected tab is clicked
+        if ((index < 0) || (m_currentIndex == index))
+        {
+            if (m_currentIndex >= 0)
+            {
+              m_btnGroup->button(m_currentIndex)->setDown(false);
+              m_currentIndex = -1;
+              emit visibilityToggled(false);
+            }
+            return;
+        }
+        // Unselect previous tab
         if (m_currentIndex >= 0)
         {
-          m_btnGroup->button(m_currentIndex)->setDown(false);
-          m_currentIndex = -1;
-          emit visibilityToggled(false);
+            m_btnGroup->button(m_currentIndex)->setDown(false);
         }
+        else
+        {
+            // Nothing was selected, show!
+            emit visibilityToggled(true);
+        }
+        // Select the new button
+        m_btnGroup->button(index)->setDown(true);
+        m_currentIndex = index;
+        // Emit the signal
+        emit tabChanged(index);
         return;
     }
-    // Unselect previous tab
-    if (m_currentIndex >= 0)
-    {
-        m_btnGroup->button(m_currentIndex)->setDown(false);
-    }
-    else
-    {
-        // Nothing was selected, show!
-        emit visibilityToggled(true);
-    }
+    if (index >= m_btnGroup->buttons().size())
+        index = 0;
+    if (index < 0)
+        index = OverviewTab;
+    if (m_currentIndex == index)
+        return;
     // Select the new button
-    m_btnGroup->button(index)->setDown(true);
+    m_btnGroup->button(index)->setChecked(true);
     m_currentIndex = index;
     // Emit the signal
     emit tabChanged(index);

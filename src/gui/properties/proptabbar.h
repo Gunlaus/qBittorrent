@@ -45,7 +45,8 @@ public:
         PeersTab,
         URLSeedsTab,
         FilesTab,
-        SpeedTab
+        SpeedTab,
+        OverviewTab
     };
 
     explicit PropTabBar(QWidget *parent = nullptr);
